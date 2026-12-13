@@ -58,9 +58,9 @@ CREATE TABLE Tareas (
     descripcion MEMO,
     fechaCreacion DATETIME NOT NULL,
     fechaInicio DATETIME,
-    fechaVencimiento DATETIME NOT NULL,
+    fechaVencimiento DATETIME,
     estado TEXT(20) NOT NULL,
-    idEmpleado LONG NOT NULL,
+    idEmpleado LONG,
     idUsuarioCreador LONG NOT NULL,
     CONSTRAINT FK_Tareas_Empleados
         FOREIGN KEY (idEmpleado)
