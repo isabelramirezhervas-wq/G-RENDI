@@ -1,0 +1,2455 @@
+1. Consultas de empleados
+Q_EmpleadosDepartamento
+Muestra cada empleado junto con su departamento.
+SELECT
+    EMPLEADOS.idEmpleado,
+    EMPLEADOS.nombre,
+    EMPLEADOS.apellidos,
+    EMPLEADOS.email,
+    EMPLEADOS.telefono,
+    EMPLEADOS.fechaContratacion,
+    DEPARTAMENTOS.nombre AS Departamento
+FROM
+    DEPARTAMENTOS
+    INNER JOIN EMPLEADOS
+    ON DEPARTAMENTOS.idDepartamento = EMPLEADOS.idDepartamento
+ORDER BY
+    DEPARTAMENTOS.nombre,
+    EMPLEADOS.apellidos,
+    EMPLEADOS.nombre;
+
+2. Consultas de tareas
+Q_Tareas
+Muestra todas las tareas con el empleado responsable y el usuario que las creó.
+SELECT
+    TAREAS.idTarea,
+    TAREAS.titulo,
+    TAREAS.descripcion,
+    TAREAS.fechaCreacion,
+    TAREAS.fechaInicio,
+    TAREAS.fechaVencimiento,
+    TAREAS.estado,
+    EMPLEADOS.nombre AS NombreEmpleado,
+    EMPLEADOS.apellidos AS ApellidosEmpleado,
+    USUARIOS.nombreUsuario AS UsuarioCreador
+FROM
+    (EMPLEADOS
+    RIGHT JOIN TAREAS
+    ON EMPLEADOS.idEmpleado = TAREAS.idEmpleado)
+    INNER JOIN USUARIOS
+    ON TAREAS.idUsuarioCreador = USUARIOS.idUsuario
+ORDER BY
+    TAREAS.fechaVencimiento;
+
+Q_TareasPendientes
+Esta consulta muestra las tareas que todavía no están completadas.
+SELECT *
+FROM TAREAS
+WHERE estado <> "Completada"
+ORDER BY fechaVencimiento;
+
+Q_TareasVencidas
+Muestra las tareas cuya fecha de vencimiento ya ha pasado y que no están completadas.
+SELECT *
+FROM TAREAS
+WHERE
+    fechaVencimiento < Date()
+    AND estado <> "Completada"
+ORDER BY
+    fechaVencimiento;
+
+Q_TareasCompletadas
+Muestra las tareas que tienen el estado «Completada».
+SELECT *
+FROM TAREAS
+WHERE estado = "Completada"
+ORDER BY fechaVencimiento DESC;
+
+3. Consultas de incidencias
+Q_Incidencias
+Muestra las incidencias, la tarea relacionada (si existe) y el usuario que la registró.
+SELECT 
+INCIDENCIAS.idIncidencia, 
+INCIDENCIAS.descripcion, 
+INCIDENCIAS.fechaRegistro, 
+INCIDENCIAS.fechaResolucion, 
+INCIDENCIAS.estado, 
+INCIDENCIAS.prioridad, 
+TAREAS.titulo AS TareaRelacionada, 
+EMPLEADOS.nombre AS UsuarioRegistra
+FROM 
+((INCIDENCIAS 
+LEFT JOIN TAREAS 
+ON INCIDENCIAS.idTarea = TAREAS.idTarea) 
+INNER JOIN 
+USUARIOS 
+ON INCIDENCIAS.idUsuarioRegistra = USUARIOS.idUsuario) 
+LEFT JOIN 
+EMPLEADOS 
+ON USUARIOS.idEmpleado = EMPLEADOS.idEmpleado
+ORDER BY INCIDENCIAS.fechaRegistro DESC;
+
+Q_IncidenciasAbiertas
+Muestra las incidencias que todavía no están resueltas.
+SELECT *
+FROM INCIDENCIAS
+WHERE fechaResolucion Is Null
+ORDER BY fechaRegistro DESC;
+
+Q_IncidenciasPorPrioridad
+Agrupa las incidencias por prioridad y cuenta cuántas hay de cada tipo.
+SELECT
+    prioridad,
+    Count(idIncidencia) AS TotalIncidencias
+FROM INCIDENCIAS
+GROUP BY prioridad
+ORDER BY prioridad;
+
+4. Consultas de indicadores KPI
+Q_KPI
+Muestra los indicadores y el departamento al que pertenecen. También incluye los KPI generales, que no tienen departamento asignado.
+SELECT
+    INDICADORESKPI.idKPI,
+    INDICADORESKPI.nombre,
+    INDICADORESKPI.descripcion,
+    INDICADORESKPI.formula,
+    INDICADORESKPI.objetivo,
+    INDICADORESKPI.valorActual,
+    INDICADORESKPI.desviacion,
+    INDICADORESKPI.unidadMedida,
+    INDICADORESKPI.periodicidad,
+    INDICADORESKPI.activo,
+    DEPARTAMENTOS.nombre AS Departamento
+FROM
+    INDICADORESKPI
+    LEFT JOIN DEPARTAMENTOS
+    ON INDICADORESKPI.idDepartamento = DEPARTAMENTOS.idDepartamento
+ORDER BY
+    DEPARTAMENTOS.nombre,
+    INDICADORESKPI.nombre;
+
+Q_KPIActivos
+Muestra solamente los indicadores que están activos.
+SELECT
+    INDICADORESKPI.idKPI,
+    INDICADORESKPI.nombre,
+    INDICADORESKPI.descripcion,
+    INDICADORESKPI.formula,
+    INDICADORESKPI.objetivo,
+    INDICADORESKPI.valorActual,
+    INDICADORESKPI.desviacion,
+    INDICADORESKPI.unidadMedida,
+    INDICADORESKPI.periodicidad,
+    INDICADORESKPI.activo,
+    DEPARTAMENTOS.nombre AS Departamento
+FROM INDICADORESKPI
+LEFT JOIN DEPARTAMENTOS
+    ON INDICADORESKPI.idDepartamento = DEPARTAMENTOS.idDepartamento
+WHERE INDICADORESKPI.activo = True
+ORDER BY DEPARTAMENTOS.nombre, INDICADORESKPI.nombre;
+
+5. Consultas de resumen
+Estas consultas servirán más adelante para elaborar informes y paneles de seguimiento.
+Q_ResumenTareas
+Cuenta las tareas agrupadas por estado.
+SELECT
+    estado,
+    Count(idTarea) AS TotalTareas
+FROM TAREAS
+GROUP BY estado
+ORDER BY estado;
+
+Q_ResumenIncidencias
+Cuenta las incidencias agrupadas por estado.
+SELECT
+    estado,
+    Count(idIncidencia) AS TotalIncidencias
+FROM INCIDENCIAS
+GROUP BY estado
+ORDER BY estado;
+
+Q_TareasPorEmpleado
+Cuenta cuántas tareas tiene asignadas cada empleado.
+SELECT
+    EMPLEADOS.idEmpleado,
+    EMPLEADOS.nombre,
+    EMPLEADOS.apellidos,
+    Count(TAREAS.idTarea) AS TotalTareas
+FROM
+    EMPLEADOS
+    LEFT JOIN TAREAS
+    ON EMPLEADOS.idEmpleado = TAREAS.idEmpleado
+GROUP BY
+    EMPLEADOS.idEmpleado,
+    EMPLEADOS.nombre,
+    EMPLEADOS.apellidos
+ORDER BY
+    EMPLEADOS.apellidos,
+    EMPLEADOS.nombre;
+
+Fase 2. Formularios
+-	Personal
+Origen del registro: Q_EmpleadosDepartamento
+-	Tareas
+Origen del registro: Q_Tareas
+-	Incidencias
+Origen del registro: Q_Incidencias
+Condicional en campo: Prioridad (Alta: color de la fuente rojo; Media: color de la fuente naranja)
+Condicional en campo: Estado (Abierta: color de la fuente rojo; En proceso: color de la fuente naranja; Resuelta: color de la fuente verde)
+-	KPI
+Origen del registro: Q_KPI
+Condicional en campo: Estado (Activado: color de la fuente verde; Desactivado: color de la fuente rojo)
+-	Informes
+Origen del registro: Q_KPIActivos
+Subformulario: Q_TareasPorEmpleado
+Subformulario: Q_IncidenciasPorPrioridad
+Subformulario: Q_ResumenIncidencias
+Subformulario: Q_ResumenTareas
+Cuadro combinado: Departamento (SELECT Departamentos.idDepartamento, Departamentos.nombre FROM Departamentos ORDER BY Departamentos.nombre;)
+Cuadro combinado: Periodicidad (Diario, Semanal, Mensual, Trimestral, Anual)
+-	Importaciones
+No aplican restricciones/condiciones/consultas sobre el formulario.
+
+Fase 3. Formularios de navegación
+-	Inicio de sesión
+No aplican restricciones/condiciones/consultas sobre el formulario.
+-	Menú principal
+No aplican restricciones/condiciones/consultas sobre el formulario.
+Fase 4. Automatización VBA
+-	Inicio de sesión
+Option Compare Database ' Establece el modo de comparación de cadenas según la configuración regional de la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón para mostrar u ocultar la contraseña
+' ========================================================================================
+Private Sub cmdVerPassword_Click()
+    
+    ' Comprueba si el texto actual del botón es "Ver"
+    If Me.cmdVerPassword.Caption = "Ver" Then
+
+        ' Quita la máscara de entrada del cuadro de texto para que se lean los caracteres reales
+        Me.txtPassword.InputMask = ""
+        ' Cambia el texto del botón a "Ocultar" para reflejar la nueva acción disponible
+        Me.cmdVerPassword.Caption = "Ocultar"
+
+    Else
+
+        ' Aplica la máscara "Password" para ocultar los caracteres con asteriscos (****)
+        Me.txtPassword.InputMask = "Password"
+        ' Vuelve a poner el texto del botón en "Ver"
+        Me.cmdVerPassword.Caption = "Ver"
+
+    End If
+    
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón de Inicio de Sesión
+' ========================================================================================
+Private Sub inicioSesion_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Almacenará el conjunto de registros devueltos por la consulta SQL
+    Dim sql As String               ' Guardará la instrucción de consulta SQL en formato texto
+    Dim usuario As String           ' Guardará el nombre de usuario escrito en el formulario
+    Dim contrasena As String        ' Guardará la contraseña escrita en el formulario
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    ' Nz(..., "") evita error si el cuadro está vacío (Null), convirtiéndolo en texto vacío ""
+    ' Trim(...) elimina espacios en blanco accidentales al principio y al final del usuario
+    usuario = Trim(Nz(Me.txtUsuario.Value, ""))
+    
+    ' Recoge la contraseña evitando valores nulos (no se usa Trim por si la clave tiene espacios intencionados)
+    contrasena = Nz(Me.txtPassword.Value, "")
+
+    ' --- 3. VALIDACIÓN DE CAMPOS VACÍOS ---
+    ' Comprueba si alguno de los dos campos se quedó sin rellenar
+    If usuario = "" Or contrasena = "" Then
+        ' Muestra un aviso amarillo al usuario y detiene la ejecución del código aquí mismo
+        MsgBox "Introduce el usuario y la contraseña.", vbExclamation, "PILOT"
+        Exit Sub
+    End If
+
+    ' --- 4. CONEXIÓN Y CONSTRUCCIÓN DE LA CONSULTA SQL ---
+    ' Apunta la variable db a la base de datos que está abierta actualmente
+    Set db = CurrentDb
+
+    ' Construye la consulta SQL uniendo las tablas Usuarios y Roles para obtener también el nombre del rol.
+    ' Replace(..., "'", "''") duplica cualquier comilla simple para evitar errores de sintaxis SQL e inyección básica.
+    ' También filtra para que solo entren usuarios cuya casilla "activo" esté marcada (True).
+    sql = "SELECT Usuarios.idUsuario, Usuarios.nombreUsuario, " & _
+          "Usuarios.idRol, Roles.nombreRol " & _
+          "FROM Usuarios INNER JOIN Roles " & _
+          "ON Usuarios.idRol = Roles.idRol " & _
+          "WHERE Usuarios.nombreUsuario = '" & _
+          Replace(usuario, "'", "''") & "' " & _
+          "AND Usuarios.hashContrasena = '" & _
+          Replace(contrasena, "'", "''") & "' " & _
+          "AND Usuarios.activo = True;"
+
+    ' Ejecuta la consulta SQL en modo solo lectura (dbOpenSnapshot, más rápido y ligero)
+    Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
+
+    ' --- 5. COMPROBACIÓN DE RESULTADOS ---
+    ' rs.EOF (End Of File) es Verdadero si la consulta no encontró ningún usuario que cumpla los 3 requisitos
+    If rs.EOF Then
+
+        ' Muestra mensaje de error en rojo indicando que los datos fallaron o la cuenta está inactiva
+        MsgBox "Usuario o contraseña incorrectos, o cuenta desactivada.", _
+               vbCritical, "Acceso denegado"
+
+    Else
+
+        ' Si encontró coincidencia, guarda los datos del usuario en variables globales
+        ' para poder usarlos en otros formularios de la aplicación (ej. permisos o auditoría)
+        idUsuarioActual = rs!idUsuario
+        nombreUsuarioActual = rs!nombreUsuario
+        idRolActual = rs!idRol
+        nombreRolActual = rs!nombreRol
+
+        ' Muestra un mensaje de bienvenida personalizado con el nombre del usuario
+        MsgBox "Bienvenido/a " & rs!nombreUsuario & " a PILOT.", _
+               vbInformation, "Acceso correcto"
+
+        ' Abre el formulario principal de la aplicación
+        DoCmd.OpenForm "frmMenu"
+        
+        ' Cierra este formulario de inicio de sesión (Me.Name obtiene el nombre del formulario actual)
+        DoCmd.Close acForm, Me.Name
+        
+    End If
+
+    ' --- 6. LIBERACIÓN DE RECURSOS Y MEMORIA ---
+    ' Cierra el conjunto de registros y vacía las variables de objeto para no consumir memoria innecesaria
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+End Sub
+
+-	Menú principal
+Option Compare Database ' Establece el modo de comparación de texto según la configuración de la base de datos (sin distinguir mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón de Empleados
+' ========================================================================================
+Private Sub cmdEmpleados_Click()
+    ' Abre el formulario encargado de gestionar los datos del personal
+    DoCmd.OpenForm "frmPersonal"
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón de Importaciones (Con control de acceso por rol)
+' ========================================================================================
+Private Sub cmdImportaciones_Click()
+
+    ' Comprueba la variable global 'nombreRolActual' (cargada al iniciar sesión).
+    ' Si el rol del usuario es distinto (<>) a "Administrador", le bloquea el paso.
+    If nombreRolActual <> "Administrador" Then
+        ' Muestra un aviso amarillo informando de la falta de permisos
+        MsgBox "No tienes permisos para importar.", _
+               vbExclamation, "Acceso denegado"
+        ' Detiene el código aquí para evitar que se ejecute la línea de abrir el formulario
+        Exit Sub
+    End If
+    
+    ' Si el usuario sí es Administrador, continúa y abre el formulario de importaciones
+    DoCmd.OpenForm "frmImportaciones"
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón de Incidencias
+' ========================================================================================
+Private Sub cmdIncidencias_Click()
+    ' Abre el formulario de registro y seguimiento de incidencias
+    DoCmd.OpenForm "frmIncidencias"
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón de Informes
+' ========================================================================================
+Private Sub cmdInformes_Click()
+    ' Abre el formulario de informes y resultados
+    DoCmd.OpenForm "frmInfRes"
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón de KPIs
+' ========================================================================================
+Private Sub cmdKPIs_Click()
+    ' Abre el formulario de indicadores clave de rendimiento (KPI)
+    DoCmd.OpenForm "frmKPI"
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón de Tareas
+' ========================================================================================
+Private Sub cmdTareas_Click()
+    ' Abre el formulario de gestión y asignación de tareas
+    DoCmd.OpenForm "frmTareas"
+End Sub
+
+-	Personal
+Option Compare Database
+
+Private Sub cmdAlta_Click()
+
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para dar de alta a un empleado.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmAltaEmpleado"
+    
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón para desactivar usuario
+' ========================================================================================
+Private Sub cmdBaja_Click()
+
+    Dim db As DAO.Database
+    Dim sql As String
+    Dim idEmpleadoSel As Long
+    Dim estaActivo As Variant
+    Dim respuesta As VbMsgBoxResult
+    
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para dar de baja a un empleado.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+
+    ' --- 1. COMPROBAR QUE HAY UN REGISTRO SELECCIONADO ---
+    idEmpleadoSel = Nz(Me.idEmpleado.Value, 0)
+
+    If Me.NewRecord Or idEmpleadoSel = 0 Then
+        MsgBox "Selecciona primero un empleado válido para poder darle de baja.", _
+               vbExclamation, "Sin selección"
+        Exit Sub
+    End If
+
+    ' --- 1.5. COMPROBAR SI EL EMPLEADO YA ESTÁ DADO DE BAJA ---
+    ' Busca el estado actual del campo "activo" en la tabla Usuarios para ese empleado
+    estaActivo = DLookup("activo", "Usuarios", "idEmpleado = " & idEmpleadoSel)
+
+    ' Si no tiene usuario asociado (IsNull) o su campo activo ya es False, avisa y sale
+    If IsNull(estaActivo) Then
+        MsgBox "Este empleado no tiene un usuario asignado en la tabla Usuarios.", _
+               vbInformation, "Sin usuario"
+        Exit Sub
+    ElseIf estaActivo = False Then
+        MsgBox "Este empleado ya se encuentra dado de baja.", _
+               vbInformation, "Empleado ya desactivado"
+        Exit Sub
+    End If
+
+    ' --- 2. PEDIR CONFIRMACIÓN AL USUARIO ---
+    respuesta = MsgBox("¿Estás seguro de que deseas desactivar a este usuario?", _
+                       vbQuestion + vbYesNo, "Confirmar desactivación")
+
+    If respuesta = vbNo Then
+        Exit Sub
+    End If
+
+    ' --- 3. EJECUTAR LA ACTUALIZACIÓN EN LA TABLA "Usuarios" ---
+    Set db = CurrentDb
+
+    ' Construye la consulta UPDATE poniendo el campo activo a False (0) solo para ese empleado
+    sql = "UPDATE Usuarios SET activo = False WHERE idEmpleado = " & idEmpleadoSel & ";"
+
+    ' Ejecuta la consulta (dbFailOnError avisa si ocurre algún problema en la tabla)
+    db.Execute sql, dbFailOnError
+
+    ' --- 4. LIBERAR MEMORIA Y REFRESCAR PANTALLA ---
+    Set db = Nothing
+
+    MsgBox "El empleado ha sido dado de baja correctamente.", vbInformation, "Empleado desactivado"
+
+End Sub
+
+Private Sub cmdBuscar_Click()
+
+    Dim strFiltro As String
+    
+    ' Si la caja está vacía, quitamos el filtro y mostramos todo
+    If Trim(Me.txtBusqueda & "") = "" Then
+        Me.FilterOn = False
+    Else
+        strFiltro = "[apellidos] LIKE '*" & Replace(Me.txtBusqueda, "'", "''") & "*'"
+        
+        Me.Filter = strFiltro
+        Me.FilterOn = True
+    End If
+    
+End Sub
+
+Private Sub cmdCambiarDpto_Click()
+
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para cambiar el departamento de un empleado.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmDptoEmpl"
+    
+End Sub
+
+Private Sub cmdEditar_Click()
+
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para editar un empleado.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmEditarEmpleado"
+    
+End Sub
+
+Private Sub cmdInicio_Click()
+DoCmd.OpenForm "frmMenu"
+End Sub
+
+Como se puede leer en el código, los botones de Personal llaman a la apertura de otros tres formularios:
+	Alta Empleado
+Cuadro combinado: Departamento (SELECT Departamentos.idDepartamento, Departamentos.nombre FROM Departamentos ORDER BY Departamentos.nombre;)
+Cuadro combinado: Rol (SELECT Roles.idRol, Roles.nombreRol FROM Roles;)
+
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar (ALTA DE EMPLEADO Y USUARIO)
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual
+    Dim rsEmp As DAO.Recordset      ' Representará la tabla Empleados
+    Dim rsUsu As DAO.Recordset      ' Representará la tabla Usuarios
+    
+    ' Variables para datos del Empleado
+    Dim nombreEmp As String
+    Dim apellidosEmp As String
+    Dim mailEmp As String
+    Dim telefonoEmp As String
+    Dim fechaContratoTexto As String ' Variable temporal en texto para comprobar si es una fecha válida
+    Dim fechaContrato As Date        ' Guardará la fecha de contratación convertida a tipo Fecha
+    Dim nuevoIdEmpleado As Long      ' Guardará el ID autonumérico generado al crear el empleado
+    Dim Departamento As Variant
+    
+    ' Variables para datos del Usuario
+    Dim idRolSel As Variant          ' Variant soporta Null si no se eligió nada en el desplegable
+    Dim nombreUsuario As String
+    Dim contrasena As String
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    nombreEmp = Trim(Nz(Me.txtNombre.Value, ""))
+    apellidosEmp = Trim(Nz(Me.txtApellidos.Value, ""))
+    mailEmp = Trim(Nz(Me.txtMail.Value, ""))
+    telefonoEmp = Trim(Nz(Me.txtTelefono.Value, ""))
+    fechaContratoTexto = Trim(Nz(Me.txtFechaContratacion.Value, ""))
+    Departamento = Me.cmbDpto.Column(0)
+    
+    idRolSel = Me.cmbRol.Column(0)
+    nombreUsuario = Trim(Nz(Me.txtUsuario.Value, ""))
+    contrasena = Nz(Me.txtPassword.Value, "") ' Sin Trim por si la contraseña lleva espacios intencionados
+
+    ' --- 3. VALIDACIÓN: COMPROBAR QUE TODOS LOS CAMPOS ESTÁN RELLENOS ---
+    If nombreEmp = "" Or apellidosEmp = "" Or mailEmp = "" Or telefonoEmp = "" Or _
+       fechaContratoTexto = "" Or Nz(Departamento, "") = "" Or Nz(idRolSel, "") = "" Or nombreUsuario = "" Or _
+       contrasena = "" Then
+       
+        MsgBox "Todos los campos son obligatorios. Debes rellenarlos antes de guardar.", _
+               vbExclamation, "Campos incompletos"
+        Exit Sub ' Detiene el código aquí para no guardar datos a medias
+    End If
+
+    ' --- 4. VALIDACIÓN DE FORMATO DE FECHA ---
+    ' Comprueba que lo introducido en fecha de contratación sea una fecha válida (ej. 06/12/2026)
+    If Not IsDate(fechaContratoTexto) Then
+        MsgBox "La fecha de contratación introducida no es válida.", _
+               vbExclamation, "Fecha incorrecta"
+        Me.txtFechaContratacion.SetFocus
+        Exit Sub
+    End If
+    
+    ' Convierte el texto ya validado a tipo Date
+    fechaContrato = CDate(fechaContratoTexto)
+
+    ' --- 5. GUARDADO EN LA TABLA "Empleados" Y OBTENCIÓN DEL NUEVO ID ---
+    Set db = CurrentDb
+    
+    Set rsEmp = db.OpenRecordset("Empleados", dbOpenDynaset)
+
+    rsEmp.AddNew
+        rsEmp!nombre = nombreEmp
+        rsEmp!apellidos = apellidosEmp
+        rsEmp!email = mailEmp
+        rsEmp!telefono = telefonoEmp
+        rsEmp!fechaContratacion = fechaContrato  ' Guarda la fecha de contratación
+        rsEmp!idDepartamento = Departamento
+    rsEmp.Update
+
+    ' Nos posicionamos en el registro que acabamos de crear para capturar su idEmpleado generado
+    rsEmp.Bookmark = rsEmp.LastModified
+    nuevoIdEmpleado = rsEmp!idEmpleado
+
+    ' Cerramos el recordset de Empleados porque ya tenemos su ID
+    rsEmp.Close
+    Set rsEmp = Nothing
+
+    ' --- 6. GUARDADO EN LA TABLA "Usuarios" VINCULADO AL EMPLEADO ---
+    Set rsUsu = db.OpenRecordset("Usuarios", dbOpenDynaset)
+
+    rsUsu.AddNew
+        rsUsu!idEmpleado = nuevoIdEmpleado     ' Vincula el usuario con el empleado recién creado
+        rsUsu!idRol = idRolSel                 ' Guarda el rol seleccionado en el combo
+        rsUsu!nombreUsuario = nombreUsuario    ' Guarda el nombre de usuario
+        rsUsu!hashContrasena = contrasena      ' Guarda la contraseña
+        rsUsu!fechaAlta = Date                 ' Rellena automáticamente con la fecha actual del sistema
+        rsUsu!activo = True                    ' Activa el usuario por defecto al darlo de alta
+    rsUsu.Update
+
+    ' --- 7. LIBERACIÓN DE RECURSOS Y CIERRE ---
+    rsUsu.Close
+    Set rsUsu = Nothing
+    Set db = Nothing
+
+    MsgBox "Empleado y usuario dados de alta correctamente.", vbInformation, "Alta completada"
+
+    ' Si el formulario principal de personal está abierto, lo actualiza para mostrar el nuevo registro
+    If CurrentProject.AllForms("frmPersonal").IsLoaded Then
+        Forms!frmPersonal.Requery
+    End If
+
+    ' Cierra el formulario de alta
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+	Editar Empleado
+Origen del registro: SELECT * FROM Empleados INNER JOIN Usuarios ON Empleados.idEmpleado = Usuarios.idEmpleado WHERE (((Empleados.idEmpleado)=[Formularios]![frmPersonal]![idEmpleado]));
+Cuadro combinado: Departamento (SELECT Departamentos.idDepartamento, Departamentos.nombre FROM Departamentos ORDER BY Departamentos.nombre;)
+Cuadro combinado: Rol (SELECT Roles.idRol, Roles.nombreRol FROM Roles;)
+Option Compare Database
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Descarta cualquier cambio que el usuario haya hecho en los controles enlazados
+    If Me.Dirty Then
+        Me.Undo
+    End If
+    ' Cierra el formulario sin guardar
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar (FORMULARIO ENLAZADO - SIN CONFLICTO DE ESCRITURA)
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual
+    Dim rsEmp As DAO.Recordset      ' Representará el registro concreto de la tabla Empleados
+    Dim rsUsu As DAO.Recordset      ' Representará el registro concreto de la tabla Usuarios
+    Dim sqlEmp As String            ' Consulta SQL para localizar al empleado a editar
+    Dim sqlUsu As String            ' Consulta SQL para localizar su usuario asociado
+    
+    ' Variables para datos del Empleado
+    Dim idEmpleadoEdit As Long      ' Guardará el ID del empleado que estamos modificando
+    Dim nombreEmp As String
+    Dim apellidosEmp As String
+    Dim mailEmp As String
+    Dim telefonoEmp As String
+    Dim fechaContratoTexto As String
+    Dim fechaContrato As Date
+    Dim Departamento As Variant
+    
+    ' Variables para datos del Usuario
+    Dim idRolSel As Variant
+    Dim nombreUsuario As String
+    Dim contrasena As String
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    idEmpleadoEdit = Nz(Me.txtId.Value, 0)
+
+    If idEmpleadoEdit = 0 Then
+        MsgBox "No se ha encontrado el identificador del empleado a modificar.", _
+               vbCritical, "Error de registro"
+        Exit Sub
+    End If
+
+    nombreEmp = Trim(Nz(Me.txtNombre.Value, ""))
+    apellidosEmp = Trim(Nz(Me.txtApellidos.Value, ""))
+    mailEmp = Trim(Nz(Me.txtMail.Value, ""))
+    telefonoEmp = Trim(Nz(Me.txtTelefono.Value, ""))
+    fechaContratoTexto = Trim(Nz(Me.txtFechaContratacion.Value, ""))
+    Departamento = Me.cmbDpto.Column(0)
+    
+    idRolSel = Me.cmbRol.Column(0)
+    nombreUsuario = Trim(Nz(Me.txtUsuario.Value, ""))
+    contrasena = Nz(Me.txtPassword.Value, "") ' Sin Trim por si la contraseña lleva espacios intencionados
+
+    ' --- 3. VALIDACIÓN: COMPROBAR QUE TODOS LOS CAMPOS ESTÁN RELLENOS ---
+    If nombreEmp = "" Or apellidosEmp = "" Or mailEmp = "" Or telefonoEmp = "" Or _
+       fechaContratoTexto = "" Or Nz(Departamento, "") = "" Or Nz(idRolSel, "") = "" Or _
+       nombreUsuario = "" Or contrasena = "" Then
+       
+        MsgBox "Todos los campos son obligatorios. Debes rellenarlos antes de guardar.", _
+               vbExclamation, "Campos incompletos"
+        Exit Sub
+    End If
+
+    ' --- 4. VALIDACIÓN DE FORMATO DE FECHA ---
+    If Not IsDate(fechaContratoTexto) Then
+        MsgBox "La fecha de contratación introducida no es válida.", _
+               vbExclamation, "Fecha incorrecta"
+        Me.txtFechaContratacion.SetFocus
+        Exit Sub
+    End If
+    
+    fechaContrato = CDate(fechaContratoTexto)
+
+    ' --- 4.5. EVITAR CONFLICTO DE ESCRITURA SI EL FORMULARIO ESTÁ ENLAZADO ---
+    If Me.Dirty Then
+        Me.Undo
+    End If
+
+    ' --- 5. ACTUALIZACIÓN EN LA TABLA "Empleados" ---
+    Set db = CurrentDb
+    
+    ' Trae ÚNICAMENTE la fila de este empleado
+    sqlEmp = "SELECT * FROM Empleados WHERE idEmpleado = " & idEmpleadoEdit & ";"
+    Set rsEmp = db.OpenRecordset(sqlEmp, dbOpenDynaset)
+
+    If Not rsEmp.EOF Then
+        rsEmp.Edit ' Pone el registro existente en modo edición (en lugar de AddNew)
+            rsEmp!nombre = nombreEmp
+            rsEmp!apellidos = apellidosEmp
+            rsEmp!email = mailEmp
+            rsEmp!telefono = telefonoEmp
+            rsEmp!fechaContratacion = fechaContrato
+            rsEmp!idDepartamento = Departamento
+        rsEmp.Update
+    Else
+        MsgBox "No se encontró el empleado en la tabla Empleados.", vbCritical, "Error"
+        rsEmp.Close
+        Set rsEmp = Nothing
+        Set db = Nothing
+        Exit Sub
+    End If
+
+    rsEmp.Close
+    Set rsEmp = Nothing
+
+    ' --- 6. ACTUALIZACIÓN EN LA TABLA "Usuarios" VINCULADA AL EMPLEADO ---
+    ' Trae ÚNICAMENTE el usuario vinculado a este empleado
+    sqlUsu = "SELECT * FROM Usuarios WHERE idEmpleado = " & idEmpleadoEdit & ";"
+    Set rsUsu = db.OpenRecordset(sqlUsu, dbOpenDynaset)
+
+    If Not rsUsu.EOF Then
+        rsUsu.Edit ' Pone el registro existente en modo edición
+            rsUsu!idRol = idRolSel
+            rsUsu!nombreUsuario = nombreUsuario
+            rsUsu!hashContrasena = contrasena
+            ' Nota: No tocamos rsUsu!fechaAlta ni rsUsu!activo para conservar su fecha original y estado
+        rsUsu.Update
+    Else
+        MsgBox "No se encontró el usuario asociado en la tabla Usuarios.", vbExclamation, "Aviso"
+    End If
+
+    ' --- 7. LIBERACIÓN DE RECURSOS Y CIERRE ---
+    rsUsu.Close
+    Set rsUsu = Nothing
+    Set db = Nothing
+
+    MsgBox "Empleado y usuario actualizados correctamente.", vbInformation, "Modificación completada"
+
+    ' Si el formulario principal de personal está abierto, lo actualiza para mostrar los cambios
+    If CurrentProject.AllForms("frmPersonal").IsLoaded Then
+        Forms!frmPersonal.Requery
+    End If
+
+    ' Cierra el formulario de edición
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+	Cambiar Departamento
+Origen del registro: SELECT * FROM Empleados WHERE (((Empleados.idEmpleado)=[Formularios]![frmPersonal]![idEmpleado]));
+Cuadro combinado: Departamento (SELECT Departamentos.idDepartamento, Departamentos.nombre FROM Departamentos ORDER BY Departamentos.nombre;)
+Option Compare Database
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Descarta cualquier cambio que el usuario haya hecho en los controles enlazados
+    If Me.Dirty Then
+        Me.Undo
+    End If
+    ' Cierra el formulario sin guardar
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar (FORMULARIO ENLAZADO - SIN CONFLICTO DE ESCRITURA)
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual
+    Dim rsEmp As DAO.Recordset      ' Representará el registro concreto de la tabla Empleados
+    Dim sqlEmp As String            ' Consulta SQL para localizar al empleado a editar
+    
+    ' Variables para datos del Empleado
+    Dim Departamento As Variant
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    idEmpleadoEdit = Nz(Me.txtId.Value, 0)
+
+    If idEmpleadoEdit = 0 Then
+        MsgBox "No se ha encontrado el identificador del empleado a modificar.", _
+               vbCritical, "Error de registro"
+        Exit Sub
+    End If
+
+    Departamento = Me.cmbDpto.Column(0)
+
+    ' --- 3. VALIDACIÓN: COMPROBAR QUE TODOS LOS CAMPOS ESTÁN RELLENOS ---
+    If Nz(Departamento, "") = "" Then
+       
+        MsgBox "Debes rellenar el departamento antes de guardar.", _
+               vbExclamation, "Campo incompleto"
+        Exit Sub
+    End If
+
+    ' --- 4. EVITAR CONFLICTO DE ESCRITURA SI EL FORMULARIO ESTÁ ENLAZADO ---
+    If Me.Dirty Then
+        Me.Undo
+    End If
+
+    ' --- 5. ACTUALIZACIÓN EN LA TABLA "Empleados" ---
+    Set db = CurrentDb
+    
+    ' Trae ÚNICAMENTE la fila de este empleado
+    sqlEmp = "SELECT * FROM Empleados WHERE idEmpleado = " & idEmpleadoEdit & ";"
+    Set rsEmp = db.OpenRecordset(sqlEmp, dbOpenDynaset)
+
+    If Not rsEmp.EOF Then
+        rsEmp.Edit ' Pone el registro existente en modo edición (en lugar de AddNew)
+            rsEmp!idDepartamento = Departamento
+        rsEmp.Update
+    Else
+        MsgBox "No se encontró el empleado en la tabla Empleados.", vbCritical, "Error"
+        rsEmp.Close
+        Set rsEmp = Nothing
+        Set db = Nothing
+        Exit Sub
+    End If
+
+    rsEmp.Close
+    Set rsEmp = Nothing
+    Set db = Nothing
+
+    MsgBox "Empleado actualizado correctamente.", vbInformation, "Modificación completada"
+
+    ' Si el formulario principal de personal está abierto, lo actualiza para mostrar los cambios
+    If CurrentProject.AllForms("frmPersonal").IsLoaded Then
+        Forms!frmPersonal.Requery
+    End If
+
+    ' Cierra el formulario de edición
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+-	Tareas
+Option Compare Database
+
+Private Sub buscarTarea_Click()
+
+    Dim strFiltro As String
+    
+    ' Si la caja está vacía, quitamos el filtro y mostramos todo
+    If Trim(Me.txtBusqueda & "") = "" Then
+        Me.FilterOn = False
+    Else
+
+        strFiltro = "[titulo] LIKE '*" & Replace(Me.txtBusqueda, "'", "''") & "*'"
+        
+        Me.Filter = strFiltro
+        Me.FilterOn = True
+    End If
+    
+End Sub
+
+Private Sub cmdActualizar_Click()
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmActualizarEstado"
+    
+End Sub
+
+Private Sub cmdAsignar_Click()
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmAsignarEmpleado"
+    
+End Sub
+
+Private Sub cmdCancelar_Click()
+
+  ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para cancelar la tarea.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+
+    Me.estado = "Cancelada"
+    DoCmd.RunCommand acCmdSaveRecord
+
+    MsgBox "La tarea se ha cancelado correctamente.", _
+           vbInformation, "PILOT"
+           
+End Sub
+
+Private Sub cmdCrearTarea_Click()
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmCrearTarea"
+    
+End Sub
+
+Private Sub cmdInicio_Click()
+DoCmd.OpenForm "frmMenu"
+End Sub
+
+Como se puede leer en el código, los botones de Tareas llaman a la apertura de otros tres formularios:
+	Crear Tarea
+Cuadro combinado: Estado (Pendiente, En proceso, Completada, Cancelada, Bloqueada)
+Cuadro combinado: Usuario Creador (SELECT Empleados.idEmpleado, Empleados.apellidos, Empleados.nombre FROM Empleados INNER JOIN Usuarios ON Empleados.idEmpleado = Usuarios.idEmpleado WHERE (((Usuarios.activo)=True)) ORDER BY Empleados.apellidos, Empleados.nombre;)
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Representará la tabla Tareas donde insertaremos el registro
+    
+    Dim titulo As String            ' Guardará el título de la tarea
+    Dim descripcion As String       ' Guardará la descripción de la tarea
+    Dim fechaCreacionTxt As String  ' Variable temporal en texto para validar la fecha de creación
+    Dim fechaInicioTxt As String    ' Variable temporal en texto para validar la fecha de inicio
+    Dim fechaVencTxt As String      ' Variable temporal en texto para validar la fecha de vencimiento
+    
+    Dim fechaCreacion As Date       ' Guardará la fecha de creación validada
+    Dim fechaInicio As Variant      ' Guardará la fecha de inicio (Variant permite guardar Null si está vacía)
+    Dim fechaVencimiento As Variant ' Guardará la fecha de vencimiento (Variant permite guardar Null si está vacía)
+    
+    Dim estado As Variant           ' Guardará el estado seleccionado (Variant soporta valores Null)
+    Dim UsuarioCreador As Variant   ' Guardará el ID o nombre del usuario creador
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    titulo = Trim(Nz(Me.txtTitulo.Value, ""))
+    descripcion = Trim(Nz(Me.txtDescripcion.Value, ""))
+    
+    fechaCreacionTxt = Trim(Nz(Me.txtFechaCreacion.Value, ""))
+    fechaInicioTxt = Trim(Nz(Me.txtFechaInicio.Value, ""))
+    fechaVencTxt = Trim(Nz(Me.txtFechaVencimiento.Value, ""))
+    
+    estado = Me.cmbEstado.Value
+    UsuarioCreador = Me.cmbUsuarioCreador.Column(0)
+
+    ' --- 3. VALIDACIÓN DE CAMPOS OBLIGATORIOS ---
+    ' Comprueba si alguno de los 4 campos obligatorios se ha quedado vacío
+    If titulo = "" Or descripcion = "" Or fechaCreacionTxt = "" Or Nz(UsuarioCreador, "") = "" Then
+        MsgBox "Campos obligatorios incompletos. Debes rellenar Título, Descripción, Fecha de creación y Usuario creador.", _
+               vbExclamation, "Campos obligatorios"
+        Exit Sub ' Detiene la ejecución aquí para evitar que se guarde un registro incompleto
+    End If
+
+    ' --- 4. VALIDACIÓN DE FECHAS ---
+    ' 4.1. Fecha de creación (obligatoria)
+    If Not IsDate(fechaCreacionTxt) Then
+        MsgBox "La Fecha de creación no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+        Me.txtFechaCreacion.SetFocus
+        Exit Sub
+    End If
+    fechaCreacion = CDate(fechaCreacionTxt)
+
+    ' 4.2. Fecha de inicio (opcional: si se rellena, debe ser válida)
+    If fechaInicioTxt <> "" Then
+        If Not IsDate(fechaInicioTxt) Then
+            MsgBox "La Fecha de inicio no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+            Me.txtFechaInicio.SetFocus
+            Exit Sub
+        End If
+        fechaInicio = CDate(fechaInicioTxt)
+    Else
+        fechaInicio = Null ' Se guardará vacía en la tabla
+    End If
+
+    ' 4.3. Fecha de vencimiento (opcional: si se rellena, debe ser válida)
+    If fechaVencTxt <> "" Then
+        If Not IsDate(fechaVencTxt) Then
+            MsgBox "La Fecha de vencimiento no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+            Me.txtFechaVencimiento.SetFocus
+            Exit Sub
+        End If
+        fechaVencimiento = CDate(fechaVencTxt)
+    Else
+        fechaVencimiento = Null ' Se guardará vacía en la tabla
+    End If
+
+    ' 4.4. Coherencia entre fechas
+    If Not IsNull(fechaInicio) And Not IsNull(fechaVencimiento) Then
+        If fechaVencimiento < fechaInicio Then
+            MsgBox "La Fecha de vencimiento no puede ser anterior a la Fecha de inicio.", vbExclamation, "Fechas incoherentes"
+            Me.txtFechaVencimiento.SetFocus
+            Exit Sub
+        End If
+    End If
+
+    ' --- 5. VALOR POR DEFECTO PARA EL ESTADO (SI SE DEJA VACÍO) ---
+    ' Si el usuario no selecciona estado, le asignamos "PENDIENTE" automáticamente
+    If Nz(estado, "") = "" Then
+        estado = "Pendiente"
+    End If
+
+    ' --- 6. GUARDADO EN LA TABLA "Tareas" ---
+    Set db = CurrentDb
+    Set rs = db.OpenRecordset("Tareas", dbOpenDynaset)
+
+    ' Prepara un nuevo registro en blanco dentro de la tabla
+    rs.AddNew
+        rs!titulo = titulo                      
+        rs!descripcion = descripcion
+        rs!fechaCreacion = fechaCreacion
+        rs!fechaInicio = fechaInicio
+        rs!fechaVencimiento = fechaVencimiento
+        rs!estado = estado
+        rs!idUsuarioCreador = UsuarioCreador
+    rs.Update ' Confirma y graba definitivamente el nuevo registro en la tabla
+
+    ' --- 7. LIBERACIÓN DE RECURSOS Y CONFIRMACIÓN ---
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    MsgBox "La tarea se ha guardado correctamente.", vbInformation, "Guardado correcto"
+    
+    ' Si el formulario principal de tareas está abierto, lo actualiza para mostrar el nuevo registro
+    If CurrentProject.AllForms("frmTareas").IsLoaded Then
+        Forms! frmTareas.Requery
+    End If
+
+    ' --- 8. CIERRE DEL FORMULARIO ---
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+	Asignar Empleado
+Origen del registro: SELECT * FROM Tareas WHERE (((Tareas.idTarea)=[Formularios]![frmTareas]![idTarea]));
+Cuadro combinado: Empleado asignado Creador (SELECT Empleados.idEmpleado, Empleados.apellidos, Empleados.nombre FROM Empleados INNER JOIN Usuarios ON Empleados.idEmpleado = Usuarios.idEmpleado WHERE (((Usuarios.activo)=True)) ORDER BY Empleados.apellidos, Empleados.nombre;
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Representará el registro de la tarea a actualizar
+    Dim sql As String               ' Consulta SQL para localizar la tarea exacta
+    
+    Dim idTarea As Variant          ' Guardará el ID de la tarea seleccionada
+    Dim idEmpleado As Variant       ' Guardará el ID del empleado elegido en el desplegable
+    Dim fechaVencTxt As String      ' Variable temporal en texto para validar la fecha
+    Dim fechaVencimiento As Date    ' Guardará la fecha de vencimiento ya validada
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    idTarea = Me.txtIdTarea.Value
+    idEmpleado = Me.cmbEmpleado.Column(0)
+    fechaVencTxt = Trim(Nz(Me.txtFechaVencimiento.Value, ""))
+
+    ' --- 3. VALIDACIÓN DE CAMPOS OBLIGATORIOS ---
+    If Nz(idTarea, "") = "" Then
+        MsgBox "No se ha detectado ninguna tarea seleccionada.", vbCritical, "Error de tarea"
+        Exit Sub
+    End If
+
+    If Nz(idEmpleado, "") = "" Or fechaVencTxt = "" Then
+        MsgBox "Campos obligatorios incompletos. Debes seleccionar un empleado e indicar la fecha de vencimiento.", _
+               vbExclamation, "Campos obligatorios"
+        Exit Sub
+    End If
+
+    ' --- 4. VALIDACIÓN DE FECHA ---
+    If Not IsDate(fechaVencTxt) Then
+        MsgBox "La Fecha de vencimiento no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+        Me.txtFechaVencimiento.SetFocus
+        Exit Sub
+    End If
+    
+    fechaVencimiento = CDate(fechaVencTxt)
+    
+    ' --- LIBERAR BLOQUEOS DE FORMULARIOS ABIERTOS ---
+    ' Si el formulario actual está enlazado y tiene cambios sin guardar, los guarda o deshace
+    If Me.Dirty Then Me.Dirty = False
+    
+    ' Si el formulario principal está abierto y editando ese mismo registro, fuerza su guardado para liberar el bloqueo
+    If CurrentProject.AllForms("frmTareas").IsLoaded Then
+        If Forms("frmTareas").Dirty Then
+            Forms("frmTareas").Dirty = False
+        End If
+    End If
+
+    ' --- 5. ACTUALIZACIÓN EN LA TABLA "Tareas" ---
+    Set db = CurrentDb
+    ' Buscamos únicamente el registro que coincide con el idTarea
+    sql = "SELECT * FROM Tareas WHERE idTarea = " & idTarea & ";"
+    Set rs = db.OpenRecordset(sql, dbOpenDynaset)
+
+    If rs.EOF Then
+        MsgBox "No se ha encontrado la tarea en la base de datos.", vbCritical, "Error"
+        rs.Close
+        Set rs = Nothing
+        Set db = Nothing
+        Exit Sub
+    End If
+
+    ' Ponemos el registro en modo edición (.Edit en lugar de .AddNew)
+    rs.Edit
+        rs!idEmpleado = idEmpleado              ' Guarda el ID del empleado asignado
+        rs!fechaVencimiento = fechaVencimiento  ' Guarda la nueva fecha de vencimiento
+    rs.Update ' Confirma y graba la modificación en la tabla
+
+    ' --- 6. LIBERACIÓN DE RECURSOS ---
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    ' --- 7. ACTUALIZAR FORMULARIO PRINCIPAL Y CERRAR ---
+    If CurrentProject.AllForms("frmTareas").IsLoaded Then
+        Forms("frmTareas").Requery
+    End If
+
+    MsgBox "Tarea asignada correctamente.", vbInformation, "Asignación guardada"
+
+    ' Cierra este formulario de asignación
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+	Actualizar Estado
+Origen del registro: SELECT * FROM Tareas WHERE (((Tareas.idTarea)=[Formularios]![frmTareas]![idTarea]));
+Cuadro combinado: Estado (Pendiente, En proceso, Completada, Cancelada, Bloqueada)
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Representará el registro de la tarea a actualizar
+    Dim sql As String               ' Consulta SQL para localizar la tarea exacta
+    
+    Dim idTarea As Variant          ' Guardará el ID de la tarea mostrada en el formulario
+    Dim estadoElegido As String     ' Guardará el estado seleccionado en el desplegable
+    Dim fechaInicioTxt As String    ' Variable temporal en texto para validar la fecha de inicio
+    Dim fechaInicio As Variant      ' Guardará la fecha de inicio (Variant permite guardar Null si está vacía)
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    idTarea = Me.txtIdTarea.Value
+    estadoElegido = Trim(Nz(Me.cmbEstado.Value, ""))
+    fechaInicioTxt = Trim(Nz(Me.txtFechaInicio.Value, ""))
+
+    ' --- 3. VALIDACIÓN DE IDENTIFICADOR DE TAREA ---
+    If Nz(idTarea, "") = "" Then
+        MsgBox "No se ha detectado ninguna tarea cargada en el formulario.", vbCritical, "Error"
+        Exit Sub
+    End If
+
+    ' --- 4. VALIDACIÓN DE PERMISOS PARA EL ESTADO "CANCELADO" ---
+    ' Si el usuario selecciona Cancelada y su rol NO es Administrador, bloquea el guardado
+    If (UCase(estadoElegido) = "Cancelada" Or UCase(estadoElegido) = "CANCELADA") And _
+       nombreRolActual <> "Administrador" Then
+       
+        MsgBox "No tienes permisos para cambiar el estado de una tarea a Cancelada." & vbCrLf & _
+               "Solo un Administrador puede seleccionar este estado.", _
+               vbCritical, "Acción no permitida"
+        Me.cmbEstado.SetFocus
+        Exit Sub
+    End If
+
+    ' --- 5. VALIDACIÓN DE FECHA DE INICIO (OPCIONAL) ---
+    ' No es obligatoria, pero si el usuario escribe algo, comprobamos que sea una fecha válida
+    If fechaInicioTxt <> "" Then
+        If Not IsDate(fechaInicioTxt) Then
+            MsgBox "La Fecha de inicio no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+            Me.txtFechaInicio.SetFocus
+            Exit Sub
+        End If
+        fechaInicio = CDate(fechaInicioTxt)
+    Else
+        fechaInicio = Null ' Si se deja vacía, se guarda como Null en la tabla
+    End If
+
+    ' --- LIBERAR BLOQUEOS DE FORMULARIOS ABIERTOS ---
+    If Me.Dirty Then Me.Dirty = False
+    
+    If CurrentProject.AllForms("frmTareas").IsLoaded Then
+        If Forms("frmTareas").Dirty Then
+            Forms("frmTareas").Dirty = False
+        End If
+    End If
+
+    ' --- 6. ACTUALIZACIÓN EN LA TABLA "Tareas" ---
+    Set db = CurrentDb
+    sql = "SELECT * FROM Tareas WHERE idTarea = " & idTarea & ";"
+    Set rs = db.OpenRecordset(sql, dbOpenDynaset)
+
+    If rs.EOF Then
+        MsgBox "No se ha encontrado la tarea en la base de datos.", vbCritical, "Error"
+        rs.Close
+        Set rs = Nothing
+        Set db = Nothing
+        Exit Sub
+    End If
+
+    ' Editamos únicamente el estado (si se eligió uno) y la fecha de inicio
+    rs.Edit
+        If estadoElegido <> "" Then
+            rs!estado = estadoElegido
+        End If
+        rs!fechaInicio = fechaInicio
+    rs.Update
+
+    ' --- 7. LIBERACIÓN DE RECURSOS ---
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    ' --- 8. ACTUALIZAR FORMULARIO PRINCIPAL Y CERRAR ---
+    If CurrentProject.AllForms("frmTareas").IsLoaded Then
+        Forms("frmTareas").Requery
+    End If
+
+    MsgBox "Cambios guardados correctamente.", vbInformation, "Guardado correcto"
+
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+-	Incidencias
+Option Compare Database
+
+Private Sub buscarIncidencias_Click()
+
+    Dim strFiltro As String
+    
+    ' Si la caja está vacía, quitamos el filtro y mostramos todo
+    If Trim(Me.txtBusqueda & "") = "" Then
+        Me.FilterOn = False
+    Else
+
+        strFiltro = "[descripcion] LIKE '*" & Replace(Me.txtBusqueda, "'", "''") & "*'"
+        
+        Me.Filter = strFiltro
+        Me.FilterOn = True
+    End If
+    
+End Sub
+
+Private Sub cmdAnotacion_Click()
+DoCmd.OpenForm "frmAnotacion"
+End Sub
+
+Private Sub cmdHistorial_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim rutaArchivo As String
+    Dim nombreArchivo As String
+
+    ' --- 2. GUARDAR CAMBIOS PENDIENTES ANTES DE EXPORTAR ---
+    ' Asegura que cualquier edición reciente en pantalla salga reflejada en el PDF
+    If Me.Dirty Then
+        Me.Dirty = False
+    End If
+
+    ' --- 3. CONSTRUCCIÓN DE LA RUTA Y NOMBRE DEL PDF ---
+    ' Guarda el archivo en la carpeta Documentos del usuario actual de Windows
+    nombreArchivo = "Incidencias_" & Format(Date, "yyyy-mm-dd") & ".pdf"
+    rutaArchivo = Environ("USERPROFILE") & "\Documents\" & nombreArchivo
+
+    ' --- 4. EXPORTACIÓN A PDF ---
+    On Error GoTo ErrorExportar
+    
+    ' Exporta el informe "rptIncidencias" a formato PDF y lo abre al terminar (True)
+    DoCmd.OutputTo acOutputReport, "rptIncidencias", acFormatPDF, rutaArchivo, True
+
+    Exit Sub
+
+ErrorExportar:
+    ' Controla si el usuario tiene el PDF abierto o si falta el informe
+    If Err.Number = 2501 Then
+        ' El usuario canceló la operación
+        Exit Sub
+    Else
+        MsgBox "No se pudo generar el PDF. Comprueba que el archivo no esté abierto en otro programa." & vbCrLf & _
+               "Detalle: " & Err.Description, vbExclamation, "Error al exportar"
+    End If
+
+End Sub
+
+Private Sub cmdInicio_Click()
+DoCmd.OpenForm "frmMenu"
+End Sub
+
+Private Sub cmdRegistrarIncidencia_Click()
+DoCmd.OpenForm "frmRegistrarIncidencia"
+End Sub
+
+Private Sub cmdResueltas_Click()
+
+    ' --- 1. COMPROBACIÓN DE REGISTRO VÁLIDO ---
+    ' Evita errores si el usuario pulsa el botón estando en una fila vacía o nueva
+    If Me.NewRecord Then
+        MsgBox "Selecciona una incidencia existente antes de marcarla como resuelta.", _
+               vbExclamation, "Ningún registro seleccionado"
+        Exit Sub
+    End If
+
+    ' --- 1.5. COMPROBACIÓN DE SI YA ESTÁ RESUELTA ---
+    ' Evita sobreescribir la fecha de resolución original si ya estaba resuelta
+    If UCase(Trim(Nz(Me.estado, ""))) = "RESUELTA" Then
+        MsgBox "Esta incidencia ya figura como Resuelta desde el " & Nz(Me.fechaResolucion, "fecha no registrada") & "." & vbCrLf & _
+               "No se modificará su fecha original.", _
+               vbInformation, "Incidencia ya resuelta"
+        Exit Sub
+    End If
+
+    ' --- 2. CAMBIO DE ESTADO, FECHA Y GUARDADO EN LA TABLA ---
+    Me.estado = "Resuelta"
+    Me.fechaResolucion = Date
+    
+    ' Fuerza el guardado inmediato del registro en la tabla
+    If Me.Dirty Then
+        Me.Dirty = False
+    End If
+    
+    Me.Requery
+
+    ' --- 3. CONFIRMACIÓN VISUAL ---
+    MsgBox "La incidencia ha pasado a estado Resuelta con fecha " & Date & ".", _
+           vbInformation, "Estado actualizado"
+
+End Sub
+
+Como se puede leer en el código, los botones de Incidencias llaman a la apertura de otros dos formularios:
+	Registrar Incidencia
+Cuadro combinado: Estado (Abierta, En proceso, Resuelta)
+Cuadro combinado: Prioridad (Alta, Media, Baja)
+Cuadro combinado: Tarea asociada (SELECT Tareas.idTarea, Tareas.titulo FROM Tareas;)
+Cuadro combinado: Usuario creador (SELECT Usuarios.idUsuario, Empleados.idEmpleado, Empleados.apellidos, Empleados.nombre FROM Empleados INNER JOIN Usuarios ON Empleados.idEmpleado = Usuarios.idEmpleado WHERE (((Usuarios.activo)=True)) ORDER BY Empleados.apellidos, Empleados.nombre;)
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Representará la tabla Incidencias donde insertaremos el registro
+    
+    Dim descripcion As String       ' Guardará la descripción de la incidencia
+    Dim fechaRegTxt As String       ' Variable temporal en texto para validar la fecha de registro
+    Dim fechaResTxt As String       ' Variable temporal en texto para validar la fecha de resolución
+    
+    Dim fechaRegistro As Date       ' Guardará la fecha de registro validada
+    Dim fechaResolucion As Variant  ' Guardará la fecha de resolución (Variant permite guardar Null si está vacía)
+    
+    Dim estado As Variant           ' Guardará el estado seleccionado
+    Dim prioridad As Variant        ' Guardará la prioridad seleccionada
+    Dim UsuarioCreador As Variant   ' Guardará el ID del usuario creador
+    Dim tareaAsociada As Variant    ' Guardará el ID de la tarea asociada (Variant permite Null si está vacía)
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    descripcion = Trim(Nz(Me.txtDescripcion.Value, ""))
+    fechaRegTxt = Trim(Nz(Me.txtFRegistro.Value, ""))
+    fechaResTxt = Trim(Nz(Me.txtFResolucion.Value, ""))
+    
+    estado = Me.cmbEstado.Value
+    prioridad = Me.cmbPrioridad.Value
+    UsuarioCreador = Me.cmbUsuarioCreador.Column(0)
+    
+    ' Si no se elige ninguna tarea asociada, guardará Null
+    If Nz(Me.cmbTarea.Value, "") <> "" Then
+        tareaAsociada = Me.cmbTarea.Column(0)
+    Else
+        tareaAsociada = Null
+    End If
+
+    ' --- 3. VALIDACIÓN DE CAMPOS OBLIGATORIOS ---
+    ' Comprueba si alguno de los 5 campos obligatorios se ha quedado vacío
+    If descripcion = "" Or fechaRegTxt = "" Or Nz(estado, "") = "" Or _
+       Nz(prioridad, "") = "" Or Nz(UsuarioCreador, "") = "" Then
+       
+        MsgBox "Campos obligatorios incompletos. Debes rellenar Descripción, Fecha de registro, Estado, Prioridad y Usuario creador.", _
+               vbExclamation, "Campos obligatorios"
+        Exit Sub ' Detiene la ejecución aquí para evitar que se guarde un registro incompleto
+    End If
+
+    ' --- 4. VALIDACIÓN DE FECHAS ---
+    ' 4.1. Fecha de registro (obligatoria)
+    If Not IsDate(fechaRegTxt) Then
+        MsgBox "La Fecha de registro no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+        Me.txtFRegistro.SetFocus
+        Exit Sub
+    End If
+    fechaRegistro = CDate(fechaRegTxt)
+
+    ' 4.2. Fecha de resolución (opcional: si se rellena, debe ser válida)
+    If fechaResTxt <> "" Then
+        If Not IsDate(fechaResTxt) Then
+            MsgBox "La Fecha de resolución no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+            Me.txtFResolucion.SetFocus
+            Exit Sub
+        End If
+        fechaResolucion = CDate(fechaResTxt)
+    Else
+        fechaResolucion = Null ' Se guardará vacía en la tabla
+    End If
+
+    ' 4.3. Coherencia entre fechas
+    If Not IsNull(fechaResolucion) Then
+        If fechaResolucion < fechaRegistro Then
+            MsgBox "La Fecha de resolución no puede ser anterior a la Fecha de registro.", vbExclamation, "Fechas incoherentes"
+            Me.txtFResolucion.SetFocus
+            Exit Sub
+        End If
+    End If
+
+    ' --- 5. GUARDADO EN LA TABLA "Incidencias" ---
+    Set db = CurrentDb
+    Set rs = db.OpenRecordset("Incidencias", dbOpenDynaset)
+
+    ' Prepara un nuevo registro en blanco dentro de la tabla
+    rs.AddNew
+        rs!descripcion = descripcion
+        rs!fechaRegistro = fechaRegistro
+        rs!estado = estado
+        rs!prioridad = prioridad
+        rs!idUsuarioRegistra = UsuarioCreador
+        rs!fechaResolucion = fechaResolucion
+        rs!idTarea = tareaAsociada
+    rs.Update ' Confirma y graba definitivamente el nuevo registro en la tabla
+
+    ' --- 6. LIBERACIÓN DE RECURSOS Y CONFIRMACIÓN ---
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    MsgBox "La incidencia se ha guardado correctamente.", vbInformation, "Guardado correcto"
+    
+    ' Si el formulario principal está abierto, lo actualiza para mostrar el nuevo registro
+    If CurrentProject.AllForms("frmIncidencias").IsLoaded Then
+        Forms!frmIncidencias.Requery
+    End If
+
+    ' --- 7. CIERRE DEL FORMULARIO ---
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+	Añadir Anotaciones
+Origen del registro: SELECT * FROM Incidencias WHERE (((Incidencias.idIncidencia)=[Formularios]![frmIncidencias]![idIncidencia]));
+Cuadro combinado: Estado (Abierta, En proceso, Resuelta)
+Cuadro combinado: Prioridad (Alta, Media, Baja)
+Cuadro combinado: Tarea asociada (SELECT Tareas.idTarea, Tareas.titulo FROM Tareas;)
+Cuadro combinado: Usuario creador (SELECT Usuarios.idUsuario, Empleados.idEmpleado, Empleados.apellidos, Empleados.nombre FROM Empleados INNER JOIN Usuarios ON Empleados.idEmpleado = Usuarios.idEmpleado WHERE (((Usuarios.activo)=True)) ORDER BY Empleados.apellidos, Empleados.nombre;)
+Cuadro combinado: Nota Entrada ([VÍA TELÉFONO], [MAIL], [PRESENCIAL], [AUTOMÁTICA / SISTEMA])
+Cuadro combinado: Nota Bloqueo ([EN ESPERA DE REPUESTO], [PENDIENTE RESPUESTA CLIENTE], [ESCALADO A PROVEEDOR], [PENDIENTE RESPUESTA EMPLEADO])
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+       ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Representará el registro de la incidencia a actualizar
+    Dim sql As String               ' Consulta SQL para localizar la incidencia por su ID
+    
+    Dim idIncidencia As Variant     ' Guardará el ID de la incidencia a modificar
+    Dim descripcionBase As String   ' Guardará la descripción que está en el cuadro de texto
+    Dim canalEntrada As String      ' Guardará lo seleccionado en el desplegable de entrada
+    Dim motivoBloqueo As String     ' Guardará lo seleccionado en el desplegable de bloqueo
+    Dim etiquetas As String         ' Guardará las etiquetas seleccionadas para añadirlas
+    
+    Dim fechaRegTxt As String       ' Variable temporal en texto para validar la fecha de registro
+    Dim fechaResTxt As String       ' Variable temporal en texto para validar la fecha de resolución
+    
+    Dim fechaRegistro As Variant    ' Guardará la fecha de registro (Variant permite Null)
+    Dim fechaResolucion As Variant  ' Guardará la fecha de resolución (Variant permite Null)
+    
+    Dim estado As Variant           ' Guardará el estado seleccionado
+    Dim prioridad As Variant        ' Guardará la prioridad seleccionada
+    Dim UsuarioCreador As Variant   ' Guardará el ID del usuario
+    Dim tareaAsociada As Variant    ' Guardará el ID de la tarea asociada
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    idIncidencia = Me.txtIdIncidencia.Value
+    descripcionBase = Trim(Nz(Me.txtDescripcion.Value, ""))
+    
+    ' Lee el texto visible
+    If Me.cmbEntrada.ColumnCount > 1 Then
+        canalEntrada = Trim(Nz(Me.cmbEntrada.Column(1), ""))
+    Else
+        canalEntrada = Trim(Nz(Me.cmbEntrada.Value, ""))
+    End If
+
+    If Me.cmbBloqueo.ColumnCount > 1 Then
+        motivoBloqueo = Trim(Nz(Me.cmbBloqueo.Column(1), ""))
+    Else
+        motivoBloqueo = Trim(Nz(Me.cmbBloqueo.Value, ""))
+    End If
+    
+    fechaRegTxt = Trim(Nz(Me.txtFRegistro.Value, ""))
+    fechaResTxt = Trim(Nz(Me.txtFResolucion.Value, ""))
+    
+    estado = Me.cmbEstado.Value
+    prioridad = Me.cmbPrioridad.Value
+    
+    If Nz(Me.cmbUsuarioCreador.Value, "") <> "" Then
+        UsuarioCreador = Me.cmbUsuarioCreador.Column(0)
+    Else
+        UsuarioCreador = Null
+    End If
+    
+    If Nz(Me.cmbTarea.Value, "") <> "" Then
+        tareaAsociada = Me.cmbTarea.Column(0)
+    Else
+        tareaAsociada = Null
+    End If
+
+    ' --- 3. VALIDACIÓN DE IDENTIFICADOR DE INCIDENCIA ---
+    If Nz(idIncidencia, "") = "" Then
+        MsgBox "No se ha detectado ninguna incidencia seleccionada.", vbCritical, "Error"
+        Exit Sub
+    End If
+
+    ' --- 4. VALIDACIÓN DE FECHAS (SOLO SI SE HAN RELLENADO) ---
+    If fechaRegTxt <> "" Then
+        If Not IsDate(fechaRegTxt) Then
+            MsgBox "La Fecha de registro no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+            Me.txtFRegistro.SetFocus
+            Exit Sub
+        End If
+        fechaRegistro = CDate(fechaRegTxt)
+    Else
+        fechaRegistro = Null
+    End If
+
+    If fechaResTxt <> "" Then
+        If Not IsDate(fechaResTxt) Then
+            MsgBox "La Fecha de resolución no tiene un formato de fecha válido.", vbExclamation, "Dato incorrecto"
+            Me.txtFResolucion.SetFocus
+            Exit Sub
+        End If
+        fechaResolucion = CDate(fechaResTxt)
+    Else
+        fechaResolucion = Null
+    End If
+
+    If Not IsNull(fechaRegistro) And Not IsNull(fechaResolucion) Then
+        If fechaResolucion < fechaRegistro Then
+            MsgBox "La Fecha de resolución no puede ser anterior a la Fecha de registro.", vbExclamation, "Fechas incoherentes"
+            Me.txtFResolucion.SetFocus
+            Exit Sub
+        End If
+    End If
+
+    ' --- LIBERAR BLOQUEOS DE FORMULARIOS ABIERTOS ---
+    If Me.Dirty Then Me.Dirty = False
+    
+    If CurrentProject.AllForms("frmIncidencias").IsLoaded Then
+        If Forms("frmIncidencias").Dirty Then
+            Forms("frmIncidencias").Dirty = False
+        End If
+    End If
+
+    ' --- 5. ACTUALIZACIÓN EN LA TABLA "Incidencias" ---
+    Set db = CurrentDb
+    sql = "SELECT * FROM Incidencias WHERE idIncidencia = " & idIncidencia & ";"
+    Set rs = db.OpenRecordset(sql, dbOpenDynaset)
+
+    If rs.EOF Then
+        MsgBox "No se ha encontrado la incidencia en la base de datos.", vbCritical, "Error"
+        rs.Close
+        Set rs = Nothing
+        Set db = Nothing
+        Exit Sub
+    End If
+
+    ' Construimos las etiquetas de Entrada y Bloqueo si se ha seleccionado alguna
+    etiquetas = ""
+    If canalEntrada <> "" Then etiquetas = etiquetas & " " & canalEntrada
+    If motivoBloqueo <> "" Then etiquetas = etiquetas & " " & motivoBloqueo
+    etiquetas = Trim(etiquetas)
+
+    ' Ponemos el registro en modo edición
+    rs.Edit
+        ' Toma la descripción del formulario (sin duplicar la de la tabla) y añade las etiquetas al final
+        If etiquetas <> "" Then
+            If descripcionBase <> "" Then
+                rs!descripcion = descripcionBase & " " & etiquetas
+            Else
+                rs!descripcion = etiquetas
+            End If
+        ElseIf descripcionBase <> "" Then
+            rs!descripcion = descripcionBase
+        End If
+        
+        ' Actualiza el resto de campos si tienen valor
+        If Not IsNull(fechaRegistro) Then rs!fechaRegistro = fechaRegistro
+        If fechaResTxt <> "" Then rs!fechaResolucion = fechaResolucion
+        If Nz(estado, "") <> "" Then rs!estado = estado
+        If Nz(prioridad, "") <> "" Then rs!prioridad = prioridad
+        If Not IsNull(UsuarioCreador) Then rs!idUsuarioRegistra = UsuarioCreador
+        If Not IsNull(tareaAsociada) Then rs!idTarea = tareaAsociada
+    rs.Update
+
+    ' --- 6. LIBERACIÓN DE RECURSOS Y CONFIRMACIÓN ---
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    MsgBox "La incidencia se ha actualizado correctamente.", vbInformation, "Actualización correcta"
+    
+    If CurrentProject.AllForms("frmIncidencias").IsLoaded Then
+        Forms!frmIncidencias.Requery
+    End If
+
+    ' --- 7. CIERRE DEL FORMULARIO ---
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+-	KPI
+Option Compare Database
+
+Private Sub cmdBuscar_Click()
+
+    Dim strFiltro As String
+    
+    ' Si la caja está vacía, quitamos el filtro y mostramos todo
+    If Trim(Me.txtBusqueda & "") = "" Then
+        Me.FilterOn = False
+    Else
+
+        strFiltro = "[nombre] LIKE '*" & Replace(Me.txtBusqueda, "'", "''") & "*'"
+        
+        Me.Filter = strFiltro
+        Me.FilterOn = True
+    End If
+    
+End Sub
+
+Private Sub cmdConfigurar_Click()
+
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para configurar o modificar un KPI.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmConfigurarKPI"
+    
+End Sub
+
+Private Sub cmdCrear_Click()
+
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para crear un KPI.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+    
+    ' Abrir el formulario
+    DoCmd.OpenForm "frmCrearKPI"
+    
+End Sub
+
+Private Sub cmdEliminar_Click()
+
+    ' Comprobar si el usuario tiene permiso
+    If nombreRolActual <> "Administrador" Then
+        MsgBox "No tienes permisos para eliminar registros KPI.", _
+               vbExclamation, "Acceso denegado"
+        Exit Sub
+    End If
+
+    ' Confirmar la eliminación
+    If MsgBox("¿Estás seguro de que deseas eliminar este registro KPI?", _
+              vbQuestion + vbYesNo + vbDefaultButton2, _
+              "Confirmar eliminación") = vbNo Then
+        Exit Sub
+    End If
+
+    ' Eliminar el registro actual
+    DoCmd.RunCommand acCmdDeleteRecord
+
+    MsgBox "El registro KPI se ha eliminado correctamente.", _
+           vbInformation, "PILOT"
+
+End Sub
+
+Private Sub cmdInicio_Click()
+DoCmd.OpenForm "frmMenu"
+End Sub
+
+Como se puede leer en el código, los botones del KPI llaman a la apertura de otros dos formularios:
+	Crear KPI
+Botón de opciones: Estado (Activado; Desactivado)
+Cuadro combinado: Departamento (SELECT Departamentos.idDepartamento, Departamentos.nombre FROM Departamentos ORDER BY Departamentos.nombre;)
+Cuadro combinado: Periodicidad (Diario, Semanal, Mensual, Trimestral, Anual)
+
+Option Compare Database ' Establece el modo de comparación de cadenas según la base de datos (insensible a mayúsculas/minúsculas).
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Deshace cualquier cambio pendiente en el formulario antes de cerrarlo
+    Me.Undo
+    ' Cierra el formulario actual sin guardar nada
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim db As DAO.Database          ' Representará la base de datos actual de Access
+    Dim rs As DAO.Recordset         ' Representará la tabla IndicadoresKPI donde insertaremos el registro
+    
+    Dim nombreKPI As String         ' Guardará el nombre del indicador
+    Dim descripcion As String       ' Guardará la descripción del indicador
+    Dim formula As String           ' Guardará la fórmula de cálculo
+    Dim objetivoTexto As String     ' Variable temporal en texto para validar el objetivo antes de pasarlo a número
+    Dim objetivo As Double          ' Guardará el valor numérico del objetivo (con decimales si los tiene)
+    Dim valor As Double             ' Guardará el valor actual inicial (0 por defecto)
+    Dim desviacion As Double        ' Guardará la desviación inicial (0 por defecto)
+    Dim unidad As String            ' Guardará la unidad de medida (ej. %, €, horas)
+    Dim idDepto As Variant          ' Guardará el ID del departamento seleccionado (Variant soporta valores Null)
+    Dim periodicidad As Variant     ' Guardará la periodicidad seleccionada en el desplegable
+    Dim estaActivo As Boolean       ' Guardará True (marcado) o False (desmarcado) según el botón de opción
+    Dim respuesta As VbMsgBoxResult ' Guardará la elección del usuario (Sí/No) si el registro está desactivado
+
+    ' --- 2. RECOGIDA Y LIMPIEZA DE DATOS DEL FORMULARIO ---
+    ' Nz(..., "") evita el error "Uso no válido de Null" si el cuadro está vacío.
+    ' Trim(...) elimina espacios en blanco accidentales al principio y al final del texto.
+    nombreKPI = Trim(Nz(Me.txtNombre.Value, ""))
+    descripcion = Trim(Nz(Me.txtDescripcion.Value, ""))
+    formula = Trim(Nz(Me.txtFormula.Value, ""))
+    objetivoTexto = Trim(Nz(Me.txtObjetivo.Value, ""))
+    unidad = Trim(Nz(Me.txtUnidad.Value, ""))
+    
+    ' Recoge los valores de los cuadros combinados (serán Null si no se ha elegido nada)
+    idDepto = Me.cmbDpto.Value
+    periodicidad = Me.cmbPeriodicidad.Value
+    
+    ' Recoge el estado del botón de opción (True = marcado, False = desmarcado)
+    estaActivo = Nz(Me.opcionKPI.Value, False)
+
+    ' --- 3. VALIDACIÓN DE CAMPOS OBLIGATORIOS ---
+    ' Comprueba si alguno de los campos obligatorios se ha quedado vacío.
+    ' Para los desplegables (Variant) usamos Nz(..., "") para detectar correctamente si están en Null.
+    If nombreKPI = "" Or descripcion = "" Or formula = "" Or objetivoTexto = "" Or _
+       unidad = "" Or Nz(periodicidad, "") = "" Then
+       
+        MsgBox "Campos obligatorios incompletos. Debes rellenarlos todos antes de guardar.", _
+               vbExclamation, "Campos obligatorios"
+        Exit Sub ' Detiene la ejecución aquí para evitar que se guarde un registro incompleto
+    End If
+
+    ' --- 4. VALIDACIÓN NUMÉRICA DEL CAMPO OBJETIVO ---
+    ' Comprueba que lo escrito en txtObjetivo sea realmente un número válido y no letras
+    If Not IsNumeric(objetivoTexto) Then
+        MsgBox "El campo Objetivo debe contener un valor numérico válido.", _
+               vbExclamation, "Dato incorrecto"
+        Me.txtObjetivo.SetFocus ' Lleva el cursor directamente al cuadro del objetivo para corregirlo
+        Exit Sub
+    End If
+    
+    ' Una vez comprobado que es un número, lo convierte de texto a tipo Double
+    objetivo = CDbl(objetivoTexto)
+    
+    ' Inicializa a 0 los valores que aún no se han medido al crear el indicador
+    valor = 0
+    desviacion = 0
+
+    ' --- 5. AVISO SI EL REGISTRO ESTÁ DESACTIVADO ---
+    ' Comprueba si el botón de opción está desmarcado (False)
+    If estaActivo = False Then
+        ' Pide confirmación al usuario mediante un cuadro con botones Sí y No
+        respuesta = MsgBox("El botón de opción está desactivado." & vbCrLf & _
+                           "¿Estás seguro de que deseas guardar el registro sin activar?", _
+                           vbQuestion + vbYesNo, "Aviso de estado desactivado")
+        
+        ' Si el usuario responde que "No", se cancela el guardado y sale de la subrutina
+        If respuesta = vbNo Then
+            Exit Sub
+        End If
+    End If
+
+    ' --- 6. GUARDADO EN LA TABLA "IndicadoresKPI" ---
+    Set db = CurrentDb
+    ' Abre la tabla IndicadoresKPI en modo dinámico (dbOpenDynaset) para permitir añadir registros
+    Set rs = db.OpenRecordset("IndicadoresKPI", dbOpenDynaset)
+
+    ' Prepara un nuevo registro en blanco dentro de la tabla
+    rs.AddNew
+        rs!nombre = nombreKPI                 ' Guarda el nombre del KPI
+        rs!descripcion = descripcion          ' Guarda la descripción
+        rs!formula = formula                  ' Guarda la fórmula
+        rs!objetivo = objetivo                ' Guarda el objetivo numérico
+        rs!unidadMedida = unidad              ' Guarda la unidad de medida
+        rs!periodicidad = periodicidad        ' Guarda la periodicidad
+        rs!idDepartamento = idDepto           ' Guarda el ID del departamento
+        rs!activo = estaActivo                ' Guarda True o False según el botón de opción
+        rs!valorActual = valor                ' Guarda 0 como valor inicial
+        rs!desviacion = desviacion            ' Guarda 0 como desviación inicial
+    rs.Update ' Confirma y graba definitivamente el nuevo registro en la tabla
+
+    ' --- 7. LIBERACIÓN DE RECURSOS Y CONFIRMACIÓN ---
+    ' Cierra el recordset y libera la memoria ocupada por los objetos
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    ' Informa al usuario de que el proceso ha terminado con éxito
+    MsgBox "El indicador KPI se ha guardado correctamente.", vbInformation, "Guardado correcto"
+
+    ' --- 8. CIERRE DEL FORMULARIO ---
+    ' Cierra este formulario automáticamente tras guardar y mostrar el mensaje
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+	Configurar KPI
+Origen del registro: SELECT * FROM IndicadoresKPI WHERE (((IndicadoresKPI.idKPI)=[Formularios]![frmKPI]![idKPI]));
+Botón de opciones: Estado (Activado; Desactivado)
+Cuadro combinado: Departamento (SELECT Departamentos.idDepartamento, Departamentos.nombre FROM Departamentos ORDER BY Departamentos.nombre;)
+Cuadro combinado: Periodicidad (Diario, Semanal, Mensual, Trimestral, Anual)
+
+Option Compare Database
+
+' ========================================================================================
+' EVENTO: Clic en el botón Cancelar
+' ========================================================================================
+Private Sub cmdCancelar_Click()
+    ' Descarta cualquier cambio que el usuario haya hecho en los controles enlazados
+    If Me.Dirty Then
+        Me.Undo
+    End If
+    ' Cierra el formulario sin guardar
+    DoCmd.Close acForm, Me.Name
+End Sub
+
+' ========================================================================================
+' EVENTO: Clic en el botón Guardar (FORMULARIO ENLAZADO - SIN CONFLICTO DE ESCRITURA)
+' ========================================================================================
+Private Sub cmdGuardar_Click()
+
+    Dim respuesta As VbMsgBoxResult
+
+    ' --- 1. VALIDACIÓN DE CAMPOS OBLIGATORIOS ---
+    ' Comprueba directamente los controles enlazados del formulario
+    If Trim(Nz(Me.txtNombre.Value, "")) = "" Or _
+       Trim(Nz(Me.txtDescripcion.Value, "")) = "" Or _
+       Trim(Nz(Me.txtFormula.Value, "")) = "" Or _
+       Trim(Nz(Me.txtObjetivo.Value, "")) = "" Or _
+       Trim(Nz(Me.txtUnidad.Value, "")) = "" Or _
+       Nz(Me.cmbPeriodicidad.Value, "") = "" Then
+
+        MsgBox "Campos obligatorios incompletos. Debes rellenarlos todos antes de guardar.", _
+               vbExclamation, "Campos obligatorios"
+        Exit Sub
+    End If
+
+    ' --- 2. VALIDACIÓN NUMÉRICA ---
+    If Not IsNumeric(Me.txtObjetivo.Value) Then
+        MsgBox "El campo Objetivo debe contener un valor numérico válido.", vbExclamation, "Dato incorrecto"
+        Me.txtObjetivo.SetFocus
+        Exit Sub
+    End If
+
+    If Not IsNumeric(Me.txtValor.Value) Then
+        MsgBox "El campo Valor Actual debe contener un valor numérico válido.", vbExclamation, "Dato incorrecto"
+        Me.txtValor.SetFocus
+        Exit Sub
+    End If
+
+    If Not IsNumeric(Me.txtDesviacion.Value) Then
+        MsgBox "El campo Desviación debe contener un valor numérico válido.", vbExclamation, "Dato incorrecto"
+        Me.txtDesviacion.SetFocus
+        Exit Sub
+    End If
+
+    ' --- 3. AVISO SI EL REGISTRO ESTÁ DESACTIVADO ---
+    If Nz(Me.opcionKPI.Value, False) = False Then
+        respuesta = MsgBox("El botón de opción está desactivado." & vbCrLf & _
+                           "¿Estás seguro de que deseas guardar el registro sin activar?", _
+                           vbQuestion + vbYesNo, "Aviso de estado desactivado")
+        If respuesta = vbNo Then
+            Exit Sub
+        End If
+    End If
+
+    ' --- 4. GUARDADO NATIVO DEL FORMULARIO ---
+    ' Si se ha modificado algún dato en pantalla (Me.Dirty = True), fuerza a Access a guardarlo
+    ' directamente usando el enlace del formulario, evitando cualquier conflicto de escritura.
+    If Me.Dirty Then
+        Me.Dirty = False
+    End If
+
+    MsgBox "El indicador KPI se ha actualizado correctamente.", vbInformation, "Actualización correcta"
+
+    ' --- 5. REFRESCO DEL FORMULARIO PRINCIPAL Y CIERRE ---
+    If CurrentProject.AllForms("frmKPI").IsLoaded Then
+        Forms!frmKPI.Requery
+    End If
+
+    DoCmd.Close acForm, Me.Name
+
+End Sub
+
+-	Informes
+Option Compare Database
+
+Private Sub cmdCompletadas_Click()
+
+    Dim rutaArchivo As String
+    Dim nombreArchivo As String
+    Dim xlApp As Object
+
+    ' 1. Construir nombre y ruta del archivo Excel
+    nombreArchivo = "TareasCompletadas_" & Format(Date, "yyyy-mm-dd") & ".xlsx"
+    rutaArchivo = Environ("USERPROFILE") & "\Documents\" & nombreArchivo
+
+    On Error GoTo ErrorExportar
+
+    ' 2. Exportar la consulta Q_TareasCompletadas a Excel (.xlsx)
+    ' El parámetro True indica que la primera fila llevará los nombres de los campos
+    DoCmd.TransferSpreadsheet acExport, acSpreadsheetTypeExcel12Xml, "Q_TareasCompletadas", rutaArchivo, True
+
+    ' 3. Abrir el archivo Excel recién generado
+    Set xlApp = CreateObject("Excel.Application")
+    xlApp.Visible = True
+    xlApp.Workbooks.Open rutaArchivo
+
+    Exit Sub
+
+ErrorExportar:
+    If Err.Number = 2501 Then
+        Exit Sub
+    Else
+        MsgBox "No se pudo exportar a Excel. Si ya generaste el archivo hoy, asegúrate de no tenerlo abierto." & vbCrLf & _
+               "Detalle: " & Err.Description, vbExclamation, "Error al exportar"
+    End If
+
+End Sub
+
+Private Sub cmdIncidenciasAbiertas_Click()
+
+    Dim rutaArchivo As String
+    Dim nombreArchivo As String
+    Dim xlApp As Object
+
+    ' 1. Construir nombre y ruta del archivo Excel
+    nombreArchivo = "IncidenciasAbiertas_" & Format(Date, "yyyy-mm-dd") & ".xlsx"
+    rutaArchivo = Environ("USERPROFILE") & "\Documents\" & nombreArchivo
+
+    On Error GoTo ErrorExportar
+
+    ' 2. Exportar la consulta Q_IncidenciasAbiertas a Excel (.xlsx)
+    ' El parámetro True indica que la primera fila llevará los nombres de los campos
+    DoCmd.TransferSpreadsheet acExport, acSpreadsheetTypeExcel12Xml, "Q_IncidenciasAbiertas", rutaArchivo, True
+
+    ' 3. Abrir el archivo Excel recién generado
+    Set xlApp = CreateObject("Excel.Application")
+    xlApp.Visible = True
+    xlApp.Workbooks.Open rutaArchivo
+
+    Exit Sub
+
+ErrorExportar:
+    If Err.Number = 2501 Then
+        Exit Sub
+    Else
+        MsgBox "No se pudo exportar a Excel. Si ya generaste el archivo hoy, asegúrate de no tenerlo abierto." & vbCrLf & _
+               "Detalle: " & Err.Description, vbExclamation, "Error al exportar"
+    End If
+    
+End Sub
+
+Private Sub cmdInformeKPI_Click()
+
+    ' --- 1. DECLARACIÓN DE VARIABLES ---
+    Dim rutaArchivo As String
+    Dim nombreArchivo As String
+
+    ' --- 2. GUARDAR CAMBIOS PENDIENTES ANTES DE EXPORTAR ---
+    If Me.Dirty Then
+        Me.Dirty = False
+    End If
+
+    ' --- 3. CONSTRUCCIÓN DE LA RUTA Y NOMBRE DEL PDF ---
+    nombreArchivo = "IndicadoresKPI_" & Format(Date, "yyyy-mm-dd") & ".pdf"
+    rutaArchivo = Environ("USERPROFILE") & "\Documents\" & nombreArchivo
+
+    ' --- 4. EXPORTACIÓN A PDF ---
+    On Error GoTo ErrorExportar
+    
+    ' Exporta el informe "rptIndicadoresKPI" a formato PDF y lo abre al terminar (True)
+    DoCmd.OutputTo acOutputReport, "rptIndicadoresKPI", acFormatPDF, rutaArchivo, True
+
+    Exit Sub
+
+ErrorExportar:
+    If Err.Number = 2501 Then
+        Exit Sub
+    Else
+        MsgBox "No se pudo generar el PDF. Comprueba que el archivo no esté abierto en otro programa." & vbCrLf & _
+               "Detalle: " & Err.Description, vbExclamation, "Error al exportar"
+    End If
+
+End Sub
+
+Private Sub cmdInicio_Click()
+DoCmd.OpenForm "frmMenu"
+End Sub
+
+Private Sub cmdPendientes_Click()
+
+    Dim rutaArchivo As String
+    Dim nombreArchivo As String
+    Dim xlApp As Object
+
+    ' 1. Construir nombre y ruta del archivo Excel
+    nombreArchivo = "TareasPendientes_" & Format(Date, "yyyy-mm-dd") & ".xlsx"
+    rutaArchivo = Environ("USERPROFILE") & "\Documents\" & nombreArchivo
+
+    On Error GoTo ErrorExportar
+
+    ' 2. Exportar la consulta Q_TareasPendientes a Excel (.xlsx)
+    ' El parámetro True indica que la primera fila llevará los nombres de los campos
+    DoCmd.TransferSpreadsheet acExport, acSpreadsheetTypeExcel12Xml, "Q_TareasPendientes", rutaArchivo, True
+
+    ' 3. Abrir el archivo Excel recién generado
+    Set xlApp = CreateObject("Excel.Application")
+    xlApp.Visible = True
+    xlApp.Workbooks.Open rutaArchivo
+
+    Exit Sub
+
+ErrorExportar:
+    If Err.Number = 2501 Then
+        Exit Sub
+    Else
+        MsgBox "No se pudo exportar a Excel. Si ya generaste el archivo hoy, asegúrate de no tenerlo abierto." & vbCrLf & _
+               "Detalle: " & Err.Description, vbExclamation, "Error al exportar"
+    End If
+
+End Sub
+
+Private Sub cmdVencidas_Click()
+
+    Dim rutaArchivo As String
+    Dim nombreArchivo As String
+    Dim xlApp As Object
+
+    ' 1. Construir nombre y ruta del archivo Excel
+    nombreArchivo = "TareasVencidas_" & Format(Date, "yyyy-mm-dd") & ".xlsx"
+    rutaArchivo = Environ("USERPROFILE") & "\Documents\" & nombreArchivo
+
+    On Error GoTo ErrorExportar
+
+    ' 2. Exportar la consulta Q_TareasVencidas a Excel (.xlsx)
+    ' El parámetro True indica que la primera fila llevará los nombres de los campos
+    DoCmd.TransferSpreadsheet acExport, acSpreadsheetTypeExcel12Xml, "Q_TareasVencidas", rutaArchivo, True
+
+    ' 3. Abrir el archivo Excel recién generado
+    Set xlApp = CreateObject("Excel.Application")
+    xlApp.Visible = True
+    xlApp.Workbooks.Open rutaArchivo
+
+    Exit Sub
+
+ErrorExportar:
+    If Err.Number = 2501 Then
+        Exit Sub
+    Else
+        MsgBox "No se pudo exportar a Excel. Si ya generaste el archivo hoy, asegúrate de no tenerlo abierto." & vbCrLf & _
+               "Detalle: " & Err.Description, vbExclamation, "Error al exportar"
+    End If
+
+End Sub
+
+' ==============================================================================
+' 1. EVENTOS DE LOS BOTONES (Ambos llaman al mismo motor de filtrado)
+' ==============================================================================
+Private Sub filtroDpto_Click()
+    AplicarFiltros
+End Sub
+
+Private Sub filtroPeriodo_Click()
+    AplicarFiltros
+End Sub
+
+' ==============================================================================
+' 2. MOTOR QUE COMBINA AMBOS FILTROS SIN PISARSE ENTRE SÍ
+' ==============================================================================
+Private Sub AplicarFiltros()
+    Dim strFiltro As String
+    strFiltro = ""
+    
+    ' 1. Evaluar Departamento
+    If Nz(Me.cmbDpto.Value, "") <> "" Then
+        strFiltro = "Departamento = '" & Replace(Me.cmbDpto.Value, "'", "''") & "'"
+    End If
+    
+    ' 2. Evaluar Periodicidad (añadiendo AND si ya había filtro de Departamento)
+    If Nz(Me.cmbPeriodo.Value, "") <> "" Then
+        If strFiltro <> "" Then
+            strFiltro = strFiltro & " AND "
+        End If
+        strFiltro = strFiltro & "Periodicidad = '" & Replace(Me.cmbPeriodo.Value, "'", "''") & "'"
+    End If
+    
+    ' 3. Aplicar el resultado final al formulario
+    If strFiltro = "" Then
+        Me.Filter = ""
+        Me.FilterOn = False
+    Else
+        Me.Filter = strFiltro
+        Me.FilterOn = True
+    End If
+End Sub
+
+-	Importaciones
+Option Compare Database
+
+Private Sub cmdAdmyFinanzas_Click()
+    ImportarPlantillaCompleta 3
+End Sub
+
+Private Sub cmdCalidad_Click()
+    ImportarPlantillaCompleta 4
+End Sub
+
+Private Sub cmdComercial_Click()
+    ImportarPlantillaCompleta 8
+End Sub
+
+Private Sub cmdCompras_Click()
+    ImportarPlantillaCompleta 2
+End Sub
+
+Private Sub cmdInicio_Click()
+DoCmd.OpenForm "frmMenu"
+End Sub
+
+Private Sub cmdLogistica_Click()
+    ImportarPlantillaCompleta 7
+End Sub
+
+Private Sub cmdMarketing_Click()
+    ImportarPlantillaCompleta 6
+End Sub
+
+Private Sub cmdProduccion_Click()
+    ImportarPlantillaCompleta 1
+End Sub
+
+' ==============================================================================
+' MOTOR PRINCIPAL DE IMPORTACIÓN
+' ==============================================================================
+Private Sub ImportarPlantillaCompleta(ByVal idDeptoSeleccionado As Long)
+    Dim fd As Object
+    Dim rutaArchivo As String
+    Dim xlApp As Object, xlWb As Object
+    Dim wsEmp As Object, wsTareas As Object, wsInc As Object
+    Dim db As DAO.Database
+    Dim rsEmp As DAO.Recordset, rsUsu As DAO.Recordset
+    Dim rsTareas As DAO.Recordset, rsInc As DAO.Recordset
+    Dim fila As Long, ultimaFila As Long
+    Dim nuevoIdEmpleado As Long
+    Dim contEmp As Long, contTareas As Long, contInc As Long
+    Dim ws As DAO.Workspace
+    Dim hojaActual As String
+    
+    ' Validar sesión activa
+    If IsEmpty(idUsuarioActual) Or IsNull(idUsuarioActual) Or idUsuarioActual = 0 Then
+        MsgBox "No hay un usuario activo en la sesión.", vbExclamation
+        Exit Sub
+    End If
+    
+    ' Seleccionar Excel
+    Set fd = Application.FileDialog(3)
+    fd.Title = "Selecciona la plantilla general de importación"
+    fd.Filters.Clear
+    fd.Filters.Add "Archivos de Excel", "*.xlsx; *.xls"
+    
+    If fd.Show = -1 Then
+        rutaArchivo = fd.SelectedItems(1)
+    Else
+        Exit Sub
+    End If
+    
+    On Error GoTo ManejoError
+    
+    Set xlApp = CreateObject("Excel.Application")
+    Set xlWb = xlApp.Workbooks.Open(rutaArchivo)
+    
+    Set wsEmp = xlWb.Sheets("Empleados")
+    Set wsTareas = xlWb.Sheets("Tareas")
+    Set wsInc = xlWb.Sheets("Incidencias")
+    
+    Set ws = DBEngine.Workspaces(0)
+    Set db = CurrentDb
+    ws.BeginTrans
+    
+    ' --------------------------------------------------------------------------
+    ' BLOQUE 1: EMPLEADOS Y USUARIOS
+    ' --------------------------------------------------------------------------
+    hojaActual = "Empleados"
+    ultimaFila = wsEmp.Cells(wsEmp.Rows.Count, 1).End(-4162).Row
+    Set rsEmp = db.OpenRecordset("Empleados", dbOpenDynaset)
+    Set rsUsu = db.OpenRecordset("Usuarios", dbOpenDynaset)
+    
+    If ultimaFila >= 2 Then
+        For fila = 2 To ultimaFila
+            If Trim(wsEmp.Cells(fila, 1).Value) <> "" And Trim(wsEmp.Cells(fila, 6).Value) <> "" Then
+                
+                ' 1. Crear Empleado
+                rsEmp.AddNew
+                rsEmp!nombre = wsEmp.Cells(fila, 1).Value
+                rsEmp!apellidos = wsEmp.Cells(fila, 2).Value
+                rsEmp!email = wsEmp.Cells(fila, 3).Value
+                rsEmp!telefono = wsEmp.Cells(fila, 4).Value
+                rsEmp!fechaContratacion = wsEmp.Cells(fila, 5).Value
+                rsEmp!idDepartamento = idDeptoSeleccionado ' Viene del botón pulsado
+                rsEmp.Update
+                
+                ' 2. Capturar ID recién generado del Empleado
+                rsEmp.Bookmark = rsEmp.LastModified
+                nuevoIdEmpleado = rsEmp!idEmpleado
+                
+                ' 3. Crear Usuario vinculado a ese Empleado
+                rsUsu.AddNew
+                rsUsu!nombreUsuario = wsEmp.Cells(fila, 6).Value
+                rsUsu!hashContrasena = wsEmp.Cells(fila, 7).Value
+                rsUsu!activo = True
+                
+                If IsDate(wsEmp.Cells(fila, 8).Value) Then
+                    rsUsu!fechaAlta = wsEmp.Cells(fila, 8).Value
+                Else
+                    rsUsu!fechaAlta = Date
+                End If
+                
+                rsUsu!idRol = 2 ' Rol por defecto = 2
+                rsUsu!idEmpleado = nuevoIdEmpleado ' Asociación automática
+                rsUsu.Update
+                
+                contEmp = contEmp + 1
+            End If
+        Next fila
+    End If
+    
+    ' --------------------------------------------------------------------------
+    ' BLOQUE 2: TAREAS
+    ' --------------------------------------------------------------------------
+    hojaActual = "Tareas"
+    ultimaFila = wsTareas.Cells(wsTareas.Rows.Count, 1).End(-4162).Row
+    Set rsTareas = db.OpenRecordset("Tareas", dbOpenDynaset)
+    
+    If ultimaFila >= 2 Then
+        For fila = 2 To ultimaFila
+            If Trim(wsTareas.Cells(fila, 1).Value) <> "" Then
+                rsTareas.AddNew
+                rsTareas!titulo = wsTareas.Cells(fila, 1).Value
+                rsTareas!descripcion = wsTareas.Cells(fila, 2).Value
+                rsTareas!fechaCreacion = Date
+                rsTareas!fechaInicio = Null
+                rsTareas!fechaVencimiento = Null
+                rsTareas!estado = "Pendiente"
+                rsTareas!idEmpleado = Null
+                rsTareas!idUsuarioCreador = idUsuarioActual
+                rsTareas.Update
+                
+                contTareas = contTareas + 1
+            End If
+        Next fila
+    End If
+    
+    ' --------------------------------------------------------------------------
+    ' BLOQUE 3: INCIDENCIAS
+    ' --------------------------------------------------------------------------
+    hojaActual = "Incidencias"
+    ultimaFila = wsInc.Cells(wsInc.Rows.Count, 1).End(-4162).Row
+    Set rsInc = db.OpenRecordset("Incidencias", dbOpenDynaset)
+    
+    If ultimaFila >= 2 Then
+        For fila = 2 To ultimaFila
+            If Trim(wsInc.Cells(fila, 1).Value) <> "" Then
+                rsInc.AddNew
+                rsInc!descripcion = wsInc.Cells(fila, 1).Value
+                
+                If IsDate(wsInc.Cells(fila, 2).Value) Then
+                    rsInc!fechaRegistro = wsInc.Cells(fila, 2).Value
+                Else
+                    rsInc!fechaRegistro = Date
+                End If
+                
+                rsInc!fechaResolucion = Null
+                rsInc!estado = "Abierta"
+                rsInc!prioridad = "Alta"
+                rsInc!idTarea = Null
+                rsInc!idUsuarioRegistra = idUsuarioActual
+                rsInc.Update
+                
+                contInc = contInc + 1
+            End If
+        Next fila
+    End If
+    
+    ' Confirmar toda la operación
+    ws.CommitTrans
+    MsgBox "Importación completada con éxito:" & vbCrLf & _
+           "- Empleados y Usuarios creados: " & contEmp & vbCrLf & _
+           "- Tareas importadas: " & contTareas & vbCrLf & _
+           "- Incidencias importadas: " & contInc, vbInformation
+
+Limpieza:
+    On Error Resume Next
+    rsEmp.Close: rsUsu.Close: rsTareas.Close: rsInc.Close
+    xlWb.Close False
+    xlApp.Quit
+    Set rsEmp = Nothing: Set rsUsu = Nothing: Set rsTareas = Nothing: Set rsInc = Nothing
+    Set db = Nothing: Set wsEmp = Nothing: Set wsTareas = Nothing: Set wsInc = Nothing
+    Set xlWb = Nothing: Set xlApp = Nothing
+    Exit Sub
+
+ManejoError:
+    ws.Rollback
+    MsgBox "Error en la pestaña '" & hojaActual & "' (Fila " & fila & "):" & vbCrLf & _
+           Err.Description & vbCrLf & vbCrLf & _
+           "Se han cancelado todos los cambios para evitar datos incompletos.", vbCritical
+    Resume Limpieza
+End Sub
+
+
+Private Sub cmdRRHH_Click()
+    ImportarPlantillaCompleta 5
+End Sub
+
+Fase 5. Informes
+-	rptIncidencias
+Origen del registro: Q_Incidencias
+-	rptIndicadoresKPI
+Origen del registro: SELECT INDICADORESKPI.idKPI, INDICADORESKPI.nombre, INDICADORESKPI.descripcion, INDICADORESKPI.formula, INDICADORESKPI.objetivo, INDICADORESKPI.unidadMedida, INDICADORESKPI.periodicidad, INDICADORESKPI.valorActual, INDICADORESKPI.desviacion, INDICADORESKPI.activo, DEPARTAMENTOS.nombre AS Departamento
+FROM INDICADORESKPI LEFT JOIN DEPARTAMENTOS ON INDICADORESKPI.idDepartamento = DEPARTAMENTOS.idDepartamento
+ORDER BY DEPARTAMENTOS.nombre, INDICADORESKPI.nombre;
+

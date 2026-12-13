@@ -1,0 +1,23 @@
+-- ============================================================
+-- G-RENDI - USUARIO CARGADOS A LA BBDD PILOTO (Microsoft Access)
+-- Archivo: 04_Usuarios y contraaseñas.txt
+-- Estos son los usuarios cargados a la bbdd PILOT a través de 
+-- los scripts proporcionados previamente por G-RENDI.
+-- ============================================================
+
+-- 1. ADMINISTRADOR
+USUARIO: admin
+CONTRASEÑA: admin123
+
+-- 2. RESPONSABLE DE DEPARTAMENTO
+USUARIO: laura
+CONTRASEÑA: laura1988
+
+USUARIO: ana
+CONTRASEÑA: anita
+
+USUARIO: marta
+CONTRASEÑA: MaRTaF
+
+USUARIO: pablo
+CONTRASEÑA: pabloG44
