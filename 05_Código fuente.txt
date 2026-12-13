@@ -1,3 +1,6 @@
+Fase 1. Consultas
+Se presentan en SQL las distintas consultas creadas:
+
 1. Consultas de empleados
 Q_EmpleadosDepartamento
 Muestra cada empleado junto con su departamento.
@@ -1777,6 +1780,12 @@ Private Sub cmdEliminar_Click()
         Exit Sub
     End If
 
+    If Me.NewRecord Or Me.RecordsetClone.RecordCount = 0 Then
+        MsgBox "No hay ningún registro guardado para eliminar.", _
+               vbInformation, "Aviso"
+        Exit Sub
+    End If
+
     ' Confirmar la eliminación
     If MsgBox("¿Estás seguro de que deseas eliminar este registro KPI?", _
               vbQuestion + vbYesNo + vbDefaultButton2, _
@@ -1784,8 +1793,13 @@ Private Sub cmdEliminar_Click()
         Exit Sub
     End If
 
-    ' Eliminar el registro actual
+    ' Asegurar que eliminaciones estén permitidas y guardar cambios pendientes
+    If Me.Dirty Then Me.Dirty = False
+    Me.AllowDeletions = True
+
+    DoCmd.SetWarnings False
     DoCmd.RunCommand acCmdDeleteRecord
+    DoCmd.SetWarnings True
 
     MsgBox "El registro KPI se ha eliminado correctamente.", _
            vbInformation, "PILOT"
@@ -2452,4 +2466,3 @@ Origen del registro: Q_Incidencias
 Origen del registro: SELECT INDICADORESKPI.idKPI, INDICADORESKPI.nombre, INDICADORESKPI.descripcion, INDICADORESKPI.formula, INDICADORESKPI.objetivo, INDICADORESKPI.unidadMedida, INDICADORESKPI.periodicidad, INDICADORESKPI.valorActual, INDICADORESKPI.desviacion, INDICADORESKPI.activo, DEPARTAMENTOS.nombre AS Departamento
 FROM INDICADORESKPI LEFT JOIN DEPARTAMENTOS ON INDICADORESKPI.idDepartamento = DEPARTAMENTOS.idDepartamento
 ORDER BY DEPARTAMENTOS.nombre, INDICADORESKPI.nombre;
-
